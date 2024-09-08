@@ -279,13 +279,6 @@ PRODUCT_COPY_FILES += \
 PRODUCT_SYSTEM_PROPERTIES += \
     ro.boot.hardware.sku=munch
 
-# OMX
-PRODUCT_PACKAGES += \
-    libOmxCore \
-    libOmxVdec \
-    libOmxVenc \
-    libstagefrighthw
-
 # Overlays
 PRODUCT_PACKAGES += \
     ApertureOverlayDevice \

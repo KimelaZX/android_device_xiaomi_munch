@@ -225,3 +225,5 @@ include vendor/xiaomi/munch/BoardConfigVendor.mk
 
 # Firmware
 -include vendor/xiaomi/munch-firmware/BoardConfigVendor.mk
+
+-include vendor/xiaomi/mivendor/BoardConfigMiVendor.mk

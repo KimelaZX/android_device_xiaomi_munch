@@ -439,3 +439,4 @@ PRODUCT_COPY_FILES += \
 
 # Inherit from vendor blobs
 $(call inherit-product, vendor/xiaomi/munch/munch-vendor.mk)
+$(call inherit-product-if-exists, vendor/xiaomi/mivendor/mivendor.mk)

@@ -256,6 +256,7 @@ PRODUCT_PACKAGES += \
     media_codecs_performance_c2.xml \
     media_codecs_kona.xml \
     media_codecs_performance_kona.xml \
+    vendor.qti.media.c2@1.0-service \
     video_system_specs.json
 
 $(call soong_config_set_bool,stagefright,target_disable_thumbnail_block_model,true)

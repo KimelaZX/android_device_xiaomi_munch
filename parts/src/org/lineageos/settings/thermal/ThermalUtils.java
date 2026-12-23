@@ -19,100 +19,98 @@ package org.lineageos.settings.thermal;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.os.RemoteException;
 import android.os.UserHandle;
-import android.view.Display;
-import android.view.Surface;
-import android.view.WindowManager;
+import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
+import android.provider.MediaStore;
+import android.telecom.TelecomManager;
 
 import androidx.preference.PreferenceManager;
 
+import com.android.settingslib.applications.AppUtils;
+
 import org.lineageos.settings.utils.FileUtils;
 
-import java.util.NoSuchElementException;
-
-import vendor.xiaomi.hardware.touchfeature.V1_0.ITouchFeature;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 
 public final class ThermalUtils {
 
+    private static final String THERMAL_CONTROL = "thermal_control_v2";
+    private static final String THERMAL_GLOBAL_STATE = "thermal.global_state";
+
+    public static final int STATE_GLOBAL_OFF = -1;
     protected static final int STATE_DEFAULT = 0;
     protected static final int STATE_BENCHMARK = 1;
     protected static final int STATE_BROWSER = 2;
     protected static final int STATE_CAMERA = 3;
     protected static final int STATE_DIALER = 4;
     protected static final int STATE_GAMING = 5;
-    protected static final int STATE_STREAMING = 6;
-    private static final String THERMAL_CONTROL = "thermal_control";
-    private static final String THERMAL_ENABLED = "thermal_enabled";
-    private static final Object sProfileLock = new Object();
-    private static final String THERMAL_STATE_DEFAULT = "0";
-    private static final String THERMAL_STATE_BENCHMARK = "10";
-    private static final String THERMAL_STATE_BROWSER = "11";
-    private static final String THERMAL_STATE_CAMERA = "12";
-    private static final String THERMAL_STATE_DIALER = "8";
-    private static final String THERMAL_STATE_GAMING = "9";
-    private static final String THERMAL_STATE_STREAMING = "14";
+    protected static final int STATE_NAVIGATION = 6;
+    protected static final int STATE_STREAMING = 7;
+    protected static final int STATE_VIDEO = 8;
+
+    private static final Map<Integer, String> THERMAL_STATE_MAP = Map.of(
+        STATE_DEFAULT, "0",
+        STATE_BENCHMARK, "10",
+        STATE_BROWSER, "11",
+        STATE_CAMERA, "12",
+        STATE_DIALER, "8",
+        STATE_GAMING, "15",
+        STATE_NAVIGATION, "19",
+        STATE_STREAMING, "4",
+        STATE_VIDEO, "21"
+    );
 
     private static final String THERMAL_BENCHMARK = "thermal.benchmark=";
     private static final String THERMAL_BROWSER = "thermal.browser=";
     private static final String THERMAL_CAMERA = "thermal.camera=";
     private static final String THERMAL_DIALER = "thermal.dialer=";
     private static final String THERMAL_GAMING = "thermal.gaming=";
+    private static final String THERMAL_NAVIGATION = "thermal.navigation=";
     private static final String THERMAL_STREAMING = "thermal.streaming=";
+    private static final String THERMAL_VIDEO = "thermal.video=";
+    private static final String THERMAL_DEFAULT = "thermal.default=";
 
     private static final String THERMAL_SCONFIG = "/sys/class/thermal/thermal_message/sconfig";
 
-    private boolean mTouchModeChanged;
+    private static final String GMAPS_PACKAGE = "com.google.android.apps.maps";
+    private static final String GMEET_PACKAGE = "com.google.android.apps.tachyon";
 
-    private Display mDisplay;
-    private ITouchFeature mTouchFeature = null;
+    private Context mContext;
     private SharedPreferences mSharedPrefs;
 
     protected ThermalUtils(Context context) {
-        mSharedPrefs = PreferenceManager.getDefaultSharedPreferences(context);
-
-        WindowManager mWindowManager = context.getSystemService(WindowManager.class);
-        mDisplay = mWindowManager.getDefaultDisplay();
-
-        try {
-            mTouchFeature = ITouchFeature.getService();
-        } catch (RemoteException e) {
-            // Do nothing
-        } catch (NoSuchElementException e) {
-            // Do nothing
-        }
-
+        mContext = context.getApplicationContext();
+        mSharedPrefs = PreferenceManager.getDefaultSharedPreferences(mContext);
     }
 
     public static void startService(Context context) {
-        if (isServiceEnabled(context) && FileUtils.fileExists(THERMAL_SCONFIG)) {
-            context.startServiceAsUser(new Intent(context, ThermalService.class),
-                    UserHandle.CURRENT);
-        }
+        new ThermalUtils(context).applyBaselineFromGlobal();
+        context.startServiceAsUser(new Intent(context, ThermalService.class),
+                UserHandle.CURRENT);
     }
 
-    public static boolean isServiceEnabled(Context context) {
-        return PreferenceManager.getDefaultSharedPreferences(context)
-                .getBoolean(THERMAL_ENABLED, true);
+    public int getGlobalState() {
+        return mSharedPrefs.getInt(THERMAL_GLOBAL_STATE, STATE_GLOBAL_OFF);
     }
 
-    public static void setServiceEnabled(Context context, boolean enabled) {
-        synchronized (sProfileLock) {
-            PreferenceManager.getDefaultSharedPreferences(context).edit()
-                    .putBoolean(THERMAL_ENABLED, enabled)
-                    .apply();
-            if (!enabled) {
-                ThermalUtils thermalUtils = new ThermalUtils(context);
-                thermalUtils.setDefaultThermalProfile();
-                thermalUtils.resetTouchModes(true);
-            }
+    public void setGlobalState(int state) {
+        if (state < STATE_GLOBAL_OFF || state > STATE_VIDEO) {
+            state = STATE_GLOBAL_OFF;
         }
+        mSharedPrefs.edit().putInt(THERMAL_GLOBAL_STATE, state).apply();
+        applyBaselineFromGlobal();
+    }
 
-        Intent serviceIntent = new Intent(context, ThermalService.class);
-        if (enabled) {
-            startService(context);
+    public void applyBaselineFromGlobal() {
+        int globalState = getGlobalState();
+        if (globalState != STATE_GLOBAL_OFF) {
+            FileUtils.writeLine(THERMAL_SCONFIG, THERMAL_STATE_MAP.get(globalState));
         } else {
-            context.stopService(serviceIntent);
+            setDefaultThermalProfile();
         }
     }
 
@@ -123,200 +121,175 @@ public final class ThermalUtils {
     private String getValue() {
         String value = mSharedPrefs.getString(THERMAL_CONTROL, null);
 
-        if (value != null) {
-             String[] modes = value.split(":");
-             if (modes.length != 6) value = null;
-         }
-
         if (value == null || value.isEmpty()) {
             value = THERMAL_BENCHMARK + ":" + THERMAL_BROWSER + ":" + THERMAL_CAMERA + ":" +
-                    THERMAL_DIALER + ":" + THERMAL_GAMING + ":" + THERMAL_STREAMING;
+                    THERMAL_DIALER + ":" + THERMAL_GAMING + ":" + THERMAL_NAVIGATION + ":" +
+                    THERMAL_STREAMING + ":" + THERMAL_VIDEO + ":" + THERMAL_DEFAULT;
             writeValue(value);
         }
         return value;
     }
 
-    protected void writePackage(String packageName, int mode) {
-        String value = getValue();
-        value = value.replace(packageName + ",", "");
-        String[] modes = value.split(":");
-        String finalString;
+    private List<String> parsePackages(String section) {
+        List<String> list = new ArrayList<>();
+        if (section == null || section.isEmpty()) {
+            return list;
+        }
+        int eqIndex = section.indexOf('=');
+        String content = (eqIndex >= 0) ? section.substring(eqIndex + 1) : section;
+        for (String pkg : content.split(",")) {
+            String trimmed = pkg.trim();
+            if (!trimmed.isEmpty()) {
+                list.add(trimmed);
+            }
+        }
+        return list;
+    }
 
-        switch (mode) {
-            case STATE_BENCHMARK:
-                modes[0] = modes[0] + packageName + ",";
-                break;
-            case STATE_BROWSER:
-                modes[1] = modes[1] + packageName + ",";
-                break;
-            case STATE_CAMERA:
-                modes[2] = modes[2] + packageName + ",";
-                break;
-            case STATE_DIALER:
-                modes[3] = modes[3] + packageName + ",";
-                break;
-            case STATE_GAMING:
-                modes[4] = modes[4] + packageName + ",";
-                break;
-            case STATE_STREAMING:
-                modes[5] = modes[5] + packageName + ",";
-                break;
+    protected void writePackage(String packageName, int mode) {
+        if (packageName == null || packageName.isEmpty()) {
+            return;
+        }
+        String value = getValue();
+        String[] modes = value.split(":", -1);
+        String[] prefixes = {
+                THERMAL_BENCHMARK, THERMAL_BROWSER, THERMAL_CAMERA,
+                THERMAL_DIALER, THERMAL_GAMING, THERMAL_NAVIGATION,
+                THERMAL_STREAMING, THERMAL_VIDEO, THERMAL_DEFAULT
+        };
+        int[] states = {
+                STATE_BENCHMARK, STATE_BROWSER, STATE_CAMERA,
+                STATE_DIALER, STATE_GAMING, STATE_NAVIGATION,
+                STATE_STREAMING, STATE_VIDEO, STATE_DEFAULT
+        };
+
+        String[] updated = new String[prefixes.length];
+        for (int i = 0; i < prefixes.length; i++) {
+            String section = i < modes.length ? modes[i] : prefixes[i];
+            List<String> packages = parsePackages(section);
+            packages.remove(packageName);
+            if (mode == states[i]) {
+                packages.add(packageName);
+            }
+            updated[i] = prefixes[i] + (packages.isEmpty() ? "" : String.join(",", packages) + ",");
         }
 
-        finalString = modes[0] + ":" + modes[1] + ":" + modes[2] + ":" + modes[3] + ":" +
-                modes[4] + ":" + modes[5];
+        writeValue(String.join(":", updated));
+    }
 
-        writeValue(finalString);
+    private int getExplicitStateForPackage(String packageName) {
+        if (packageName == null || packageName.isEmpty()) {
+            return -1;
+        }
+        String value = getValue();
+        String[] modes = value.split(":", -1);
+        if (modes.length > 0 && parsePackages(modes[0]).contains(packageName)) {
+            return STATE_BENCHMARK;
+        } else if (modes.length > 1 && parsePackages(modes[1]).contains(packageName)) {
+            return STATE_BROWSER;
+        } else if (modes.length > 2 && parsePackages(modes[2]).contains(packageName)) {
+            return STATE_CAMERA;
+        } else if (modes.length > 3 && parsePackages(modes[3]).contains(packageName)) {
+            return STATE_DIALER;
+        } else if (modes.length > 4 && parsePackages(modes[4]).contains(packageName)) {
+            return STATE_GAMING;
+        } else if (modes.length > 5 && parsePackages(modes[5]).contains(packageName)) {
+            return STATE_NAVIGATION;
+        } else if (modes.length > 6 && parsePackages(modes[6]).contains(packageName)) {
+            return STATE_STREAMING;
+        } else if (modes.length > 7 && parsePackages(modes[7]).contains(packageName)) {
+            return STATE_VIDEO;
+        } else if (modes.length > 8 && parsePackages(modes[8]).contains(packageName)) {
+            return STATE_DEFAULT;
+        }
+        return -1;
     }
 
     protected int getStateForPackage(String packageName) {
-        String value = getValue();
-        String[] modes = value.split(":");
-        int state = STATE_DEFAULT;
-        if (modes[0].contains(packageName + ",")) {
-            state = STATE_BENCHMARK;
-        } else if (modes[1].contains(packageName + ",")) {
-            state = STATE_BROWSER;
-        } else if (modes[2].contains(packageName + ",")) {
-            state = STATE_CAMERA;
-        } else if (modes[3].contains(packageName + ",")) {
-            state = STATE_DIALER;
-        } else if (modes[4].contains(packageName + ",")) {
-            state = STATE_GAMING;
-        } else if (modes[5].contains(packageName + ",")) {
-            state = STATE_STREAMING;
+        if (packageName == null || packageName.isEmpty()) {
+            return STATE_DEFAULT;
         }
-
-        return state;
+        int explicitState = getExplicitStateForPackage(packageName);
+        if (explicitState != -1) {
+            return explicitState;
+        }
+        // derive a default state based on package name
+        return getDefaultStateForPackage(packageName);
     }
 
     protected void setDefaultThermalProfile() {
-        FileUtils.writeLine(THERMAL_SCONFIG, THERMAL_STATE_DEFAULT);
+        FileUtils.writeLine(THERMAL_SCONFIG, THERMAL_STATE_MAP.get(STATE_DEFAULT));
     }
 
     protected void setThermalProfile(String packageName) {
-        synchronized (sProfileLock) {
-            // A queued task-stack callback must not restore a profile after Off.
-            if (!mSharedPrefs.getBoolean(THERMAL_ENABLED, true)) {
-                setDefaultThermalProfile();
-                resetTouchModes();
-                return;
+        int explicitState = getExplicitStateForPackage(packageName);
+        final int state;
+        if (explicitState != -1) {
+            // Explicit per-app profile always takes priority over global
+            state = explicitState;
+        } else {
+            int globalState = getGlobalState();
+            state = (globalState != STATE_GLOBAL_OFF)
+                    ? globalState
+                    : getDefaultStateForPackage(packageName);
+        }
+        FileUtils.writeLine(THERMAL_SCONFIG, THERMAL_STATE_MAP.get(state));
+    }
+
+    private String getDefaultDialerPackage() {
+        final TelecomManager tm = mContext.getSystemService(TelecomManager.class);
+        if (tm == null) return null;
+        return tm.getDefaultDialerPackage();
+    }
+
+    private int getDefaultStateForPackage(String packageName) {
+        switch (packageName) {
+            case GMAPS_PACKAGE:
+                return STATE_NAVIGATION;
+            case GMEET_PACKAGE:
+                return STATE_STREAMING;
+        }
+
+        final PackageManager pm = mContext.getPackageManager();
+        final ApplicationInfo appInfo;
+        try {
+            appInfo = pm.getApplicationInfo(packageName, /* flags */ 0);
+        } catch (PackageManager.NameNotFoundException e) {
+            return STATE_DEFAULT;
+        }
+
+        switch (appInfo.category) {
+            case ApplicationInfo.CATEGORY_GAME:
+                return STATE_GAMING;
+            case ApplicationInfo.CATEGORY_VIDEO:
+                return STATE_VIDEO;
+            case ApplicationInfo.CATEGORY_MAPS:
+                return STATE_NAVIGATION;
+        }
+
+        if (AppUtils.isBrowserApp(mContext, packageName, UserHandle.myUserId())) {
+            return STATE_BROWSER;
+        } else if (packageName.equals(getDefaultDialerPackage())) {
+            return STATE_DIALER;
+        } else if (isCameraApp(packageName)) {
+            return STATE_CAMERA;
+        } else {
+            return STATE_DEFAULT;
+        }
+    }
+
+    private boolean isCameraApp(String packageName) {
+        final Intent cameraIntent =
+                new Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA)
+                .setPackage(packageName);
+
+        final List<ResolveInfo> list = mContext.getPackageManager().queryIntentActivitiesAsUser(
+                cameraIntent, PackageManager.MATCH_ALL, UserHandle.myUserId());
+        for (ResolveInfo info : list) {
+            if (info.activityInfo != null) {
+                return true;
             }
-            applyThermalProfile(packageName);
         }
-    }
-
-    private void applyThermalProfile(String packageName) {
-        String value = getValue();
-        String modes[];
-        String state = THERMAL_STATE_DEFAULT;
-
-        if (value != null) {
-            modes = value.split(":");
-
-            if (modes[0].contains(packageName + ",")) {
-                state = THERMAL_STATE_BENCHMARK;
-            } else if (modes[1].contains(packageName + ",")) {
-                state = THERMAL_STATE_BROWSER;
-            } else if (modes[2].contains(packageName + ",")) {
-                state = THERMAL_STATE_CAMERA;
-            } else if (modes[3].contains(packageName + ",")) {
-                state = THERMAL_STATE_DIALER;
-            } else if (modes[4].contains(packageName + ",")) {
-                state = THERMAL_STATE_GAMING;
-            } else if (modes[5].contains(packageName + ",")) {
-                state = THERMAL_STATE_STREAMING;
-            }
-        }
-        FileUtils.writeLine(THERMAL_SCONFIG, state);
-
-        if (state == THERMAL_STATE_BENCHMARK || state == THERMAL_STATE_GAMING) {
-            updateTouchModes(packageName);
-        } else if (mTouchModeChanged) {
-            resetTouchModes();
-        }
-    }
-
-    private void updateTouchModes(String packageName) {
-        if (mTouchFeature == null) {
-            return;
-        }
-        String values = mSharedPrefs.getString(packageName, null);
-        resetTouchModes();
-
-        if (values == null || values.isEmpty()) {
-            return;
-        }
-
-        String[] value = values.split(",");
-        int gameMode = Integer.parseInt(value[Constants.TOUCH_GAME_MODE]);
-        int touchResponse = Integer.parseInt(value[Constants.TOUCH_RESPONSE]);
-        int touchSensitivity = Integer.parseInt(value[Constants.TOUCH_SENSITIVITY]);
-        int touchResistant = Integer.parseInt(value[Constants.TOUCH_RESISTANT]);
-        int touchActiveMode = (touchResponse != 0 && touchSensitivity != 0 && touchResistant != 0)
-                ? 1 : 0;
-        try {
-            mTouchFeature.setTouchMode(Constants.MODE_TOUCH_TOLERANCE, touchSensitivity);
-            mTouchFeature.setTouchMode(Constants.MODE_TOUCH_UP_THRESHOLD, touchResponse);
-            mTouchFeature.setTouchMode(Constants.MODE_TOUCH_EDGE_FILTER, touchResistant);
-            mTouchFeature.setTouchMode(Constants.MODE_TOUCH_GAME_MODE, gameMode);
-            mTouchFeature.setTouchMode(Constants.MODE_TOUCH_ACTIVE_MODE, touchActiveMode);
-        } catch (RemoteException e) {
-            // Do nothing
-        }
-
-        mTouchModeChanged = true;
-        updateTouchRotation();
-    }
-
-    protected void resetTouchModes() {
-        resetTouchModes(false);
-    }
-
-    private void resetTouchModes(boolean force) {
-        if (mTouchFeature == null || (!force && !mTouchModeChanged)) {
-            return;
-        }
-
-        try {
-            mTouchFeature.resetTouchMode(Constants.MODE_TOUCH_GAME_MODE);
-            mTouchFeature.resetTouchMode(Constants.MODE_TOUCH_ACTIVE_MODE);
-            mTouchFeature.resetTouchMode(Constants.MODE_TOUCH_UP_THRESHOLD);
-            mTouchFeature.resetTouchMode(Constants.MODE_TOUCH_TOLERANCE);
-            mTouchFeature.resetTouchMode(Constants.MODE_TOUCH_EDGE_FILTER);
-            mTouchFeature.resetTouchMode(Constants.MODE_TOUCH_ROTATION);
-        } catch (RemoteException e) {
-            // Do nothing
-        }
-
-        mTouchModeChanged = false;
-    }
-
-    protected void updateTouchRotation() {
-        if (mTouchFeature == null || !mTouchModeChanged) {
-            return;
-        }
-
-        int touchRotation = 0;
-        switch (mDisplay.getRotation()) {
-            case Surface.ROTATION_0:
-                touchRotation = 0;
-                break;
-            case Surface.ROTATION_90:
-                touchRotation = 1;
-                break;
-            case Surface.ROTATION_180:
-                touchRotation = 2;
-                break;
-            case Surface.ROTATION_270:
-                touchRotation = 3;
-                break;
-        }
-
-        try {
-            mTouchFeature.setTouchMode(Constants.MODE_TOUCH_ROTATION, touchRotation);
-        } catch (RemoteException e) {
-            // Do nothing
-        }
+        return false;
     }
 }

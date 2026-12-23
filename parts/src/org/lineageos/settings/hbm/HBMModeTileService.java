@@ -1,50 +1,44 @@
 /*
-* Copyright (C) 2018 The OmniROM Project
-*
-* This program is free software: you can redistribute it and/or modify
-* it under the terms of the GNU General Public License as published by
-* the Free Software Foundation, either version 2 of the License, or
-* (at your option) any later version.
-*
-* This program is distributed in the hope that it will be useful,
-* but WITHOUT ANY WARRANTY; without even the implied warranty of
-* MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
-* GNU General Public License for more details.
-*
-* You should have received a copy of the GNU General Public License
-* along with this program. If not, see <http://www.gnu.org/licenses/>.
-*
-*/
+ * Copyright (C) 2018 The OmniROM Project
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 2 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <http://www.gnu.org/licenses/>.
+ *
+ */
 
 package org.lineageos.settings.hbm;
 
-import android.annotation.TargetApi;
+import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
-import android.content.BroadcastReceiver;
+import android.provider.Settings;
 import android.service.quicksettings.Tile;
 import android.service.quicksettings.TileService;
 import androidx.preference.PreferenceManager;
-import android.provider.Settings;
 
+import org.lineageos.settings.display.DcDimmingTileService;
 import org.lineageos.settings.utils.FileUtils;
-import org.lineageos.settings.display.*;
 
 public class HBMModeTileService extends TileService {
-
-    private static final String HBM = "/sys/class/drm/card0/card0-DSI-1/disp_param";
-    private static final String HBM_KEY = "hbm";
-    private static final String BACKLIGHT = "/sys/class/backlight/panel0-backlight/brightness";
-    private static final String SAVED_BRIGHTNESS = "hbm_saved_brightness";
 
     private BroadcastReceiver screenStateReceiver = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
-            if (intent.getAction().equals(Intent.ACTION_SCREEN_OFF)) {
+            if (Intent.ACTION_SCREEN_OFF.equals(intent.getAction())) {
                 SharedPreferences sharedPrefs = PreferenceManager.getDefaultSharedPreferences(context);
-                sharedPrefs.edit().putBoolean(HBM_KEY, false).commit();
+                sharedPrefs.edit().putBoolean(HBMUtils.KEY_HBM, false).apply();
                 updateUI(false);
             }
         }
@@ -52,8 +46,10 @@ public class HBMModeTileService extends TileService {
 
     private void updateUI(boolean enabled) {
         final Tile tile = getQsTile();
-        tile.setState(enabled ? Tile.STATE_ACTIVE : Tile.STATE_INACTIVE);
-        tile.updateTile();
+        if (tile != null) {
+            tile.setState(enabled ? Tile.STATE_ACTIVE : Tile.STATE_INACTIVE);
+            tile.updateTile();
+        }
     }
 
     @Override
@@ -61,7 +57,7 @@ public class HBMModeTileService extends TileService {
         super.onCreate();
         IntentFilter filter = new IntentFilter();
         filter.addAction(Intent.ACTION_SCREEN_OFF);
-        registerReceiver(screenStateReceiver, filter);
+        registerReceiver(screenStateReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
     }
 
     @Override
@@ -73,41 +69,52 @@ public class HBMModeTileService extends TileService {
     @Override
     public void onStartListening() {
         super.onStartListening();
+        Tile tile = getQsTile();
         SharedPreferences sharedPrefs = PreferenceManager.getDefaultSharedPreferences(this);
-        updateUI(sharedPrefs.getBoolean(HBM_KEY, false));
+        boolean hbmSupported = FileUtils.fileExists(HBMUtils.getHbmNode());
+        boolean dcDimmingEnabled = sharedPrefs.getBoolean(
+                DcDimmingTileService.DC_DIMMING_ENABLE_KEY, false);
+        if (!hbmSupported || dcDimmingEnabled) {
+            if (tile != null) {
+                tile.setState(Tile.STATE_UNAVAILABLE);
+                tile.updateTile();
+            }
+            return;
+        }
+        boolean actualEnabled = HBMUtils.isInteractive(this)
+                && FileUtils.getFileValueAsBoolean(HBMUtils.getHbmNode(), false);
+        if (sharedPrefs.getBoolean(HBMUtils.KEY_HBM, false) != actualEnabled) {
+            sharedPrefs.edit().putBoolean(HBMUtils.KEY_HBM, actualEnabled).apply();
+        }
+        updateUI(actualEnabled);
     }
 
     @Override
     public void onStopListening() {
         super.onStopListening();
     }
+
     @Override
     public void onClick() {
         super.onClick();
+        if (!HBMUtils.isInteractive(this) || !FileUtils.fileExists(HBMUtils.getHbmNode())) {
+            return;
+        }
         SharedPreferences sharedPrefs = PreferenceManager.getDefaultSharedPreferences(this);
         final boolean dcDimmingEnabled = sharedPrefs.getBoolean(DcDimmingTileService.DC_DIMMING_ENABLE_KEY, false);
         if (dcDimmingEnabled) {
             return;
         }
-        final boolean enabled = !(sharedPrefs.getBoolean(HBM_KEY, false));
+        final boolean currentlyEnabled = FileUtils.getFileValueAsBoolean(HBMUtils.getHbmNode(), false);
+        final boolean enabled = !currentlyEnabled;
+        if (!FileUtils.writeLine(HBMUtils.getHbmNode(), enabled ? "1" : "0")) {
+            return;
+        }
         if (enabled) {
-            int current = Settings.System.getInt(getContentResolver(),
-                    Settings.System.SCREEN_BRIGHTNESS, 255);
-            sharedPrefs.edit().putInt(SAVED_BRIGHTNESS, current).apply();
-            FileUtils.writeLine(BACKLIGHT, "2047");
+            FileUtils.writeLine(HBMUtils.BACKLIGHT_NODE, "2047");
             Settings.System.putInt(getContentResolver(), Settings.System.SCREEN_BRIGHTNESS, 255);
         }
-        FileUtils.writeLine(HBM, enabled ? "0x10000" : "0xF0000");
-        if (!enabled) {
-            int saved = sharedPrefs.getInt(SAVED_BRIGHTNESS, -1);
-            if (saved >= 0) {
-                Settings.System.putInt(getContentResolver(),
-                        Settings.System.SCREEN_BRIGHTNESS, saved);
-                FileUtils.writeLine(BACKLIGHT, String.valueOf(saved * 2047 / 255));
-                sharedPrefs.edit().remove(SAVED_BRIGHTNESS).apply();
-            }
-        }
-        sharedPrefs.edit().putBoolean(HBM_KEY, enabled).commit();
+        sharedPrefs.edit().putBoolean(HBMUtils.KEY_HBM, enabled).apply();
         updateUI(enabled);
     }
 }

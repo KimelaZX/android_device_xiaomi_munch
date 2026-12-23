@@ -16,22 +16,16 @@
 
 package org.lineageos.settings.utils;
 
-import android.content.Context;
-import android.content.Intent;
-import android.os.UserHandle;
-
 import android.util.Log;
 
 import java.io.BufferedReader;
 import java.io.BufferedWriter;
 import java.io.File;
 import java.io.FileNotFoundException;
+import java.io.FileOutputStream;
 import java.io.FileReader;
 import java.io.FileWriter;
 import java.io.IOException;
-
-import org.lineageos.settings.hbm.HBMFragment;
-import org.lineageos.settings.hbm.AutoHBMService;
 
 public final class FileUtils {
     private static final String TAG = "FileUtils";
@@ -42,8 +36,7 @@ public final class FileUtils {
 
     /**
      * Reads the first line of text from the given file.
-     * Reference {@link BufferedReader#readLine()} for clarification on what a
-     * line is
+     * Reference {@link BufferedReader#readLine()} for clarification on what a line is
      *
      * @return the read line contents, or null on failure
      */
@@ -77,11 +70,15 @@ public final class FileUtils {
      * @return true on success, false on failure
      */
     public static boolean writeLine(String fileName, String value) {
+        if (fileName == null || value == null) {
+            return false;
+        }
         BufferedWriter writer = null;
 
         try {
             writer = new BufferedWriter(new FileWriter(fileName));
             writer.write(value);
+            writer.flush();
         } catch (FileNotFoundException e) {
             Log.w(TAG, "No such file " + fileName + " for writing", e);
             return false;
@@ -159,53 +156,46 @@ public final class FileUtils {
         try {
             ok = srcFile.renameTo(dstFile);
         } catch (SecurityException e) {
-            Log.w(TAG,
-                    "SecurityException trying to rename " + srcPath + " to " + dstPath,
-                    e);
+            Log.w(TAG, "SecurityException trying to rename " + srcPath + " to " + dstPath, e);
         } catch (NullPointerException e) {
-            Log.e(TAG,
-                    "NullPointerException trying to rename " + srcPath + " to " +
-                            dstPath,
-                    e);
+            Log.e(TAG, "NullPointerException trying to rename " + srcPath + " to " + dstPath, e);
         }
         return ok;
+   }
+
+    public static void setValue(String path, int value) {
+        setValue(path, Integer.toString(value));
+    }
+
+    public static void setValue(String path, boolean value) {
+        setValue(path, value ? "1" : "0");
+    }
+
+    public static void setValue(String path, String value) {
+        if (path == null || value == null || !isFileWritable(path)) {
+            return;
+        }
+        try (FileOutputStream fos = new FileOutputStream(new File(path))) {
+            fos.write(value.getBytes());
+            fos.flush();
+        } catch (IOException e) {
+            Log.e(TAG, "Could not write to file " + path, e);
+        }
     }
 
     public static boolean getFileValueAsBoolean(String filename, boolean defValue) {
         String fileValue = readOneLine(filename);
-        if(fileValue!=null){
-            return (fileValue.equals("0")?false:true);
+        if (fileValue != null) {
+            return !fileValue.trim().equals("0");
         }
         return defValue;
     }
 
     public static String getFileValue(String filename, String defValue) {
         String fileValue = readOneLine(filename);
-        if(fileValue!=null){
-            return fileValue;
+        if (fileValue != null) {
+            return fileValue.trim();
         }
         return defValue;
-    }
-
-    private static boolean mServiceEnabled = false;
-
-    private static void startService(Context context) {
-        context.startServiceAsUser(new Intent(context, AutoHBMService.class),
-                UserHandle.CURRENT);
-        mServiceEnabled = true;
-    }
-
-    private static void stopService(Context context) {
-        mServiceEnabled = false;
-        context.stopServiceAsUser(new Intent(context, AutoHBMService.class),
-                UserHandle.CURRENT);
-    }
-
-    public static void enableService(Context context) {
-        if (HBMFragment.isAUTOHBMEnabled(context) && !mServiceEnabled) {
-            startService(context);
-        } else if (!HBMFragment.isAUTOHBMEnabled(context) && mServiceEnabled) {
-            stopService(context);
-        }
     }
 }

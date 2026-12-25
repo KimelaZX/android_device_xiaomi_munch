@@ -52,28 +52,22 @@ namespace {
 
 constexpr const char* kBaseSeccompPolicyPath =
 #ifdef __LP64__
-    "/vendor/etc/seccomp_policy/codec2.vendor.base-arm64.policy";
+        "/vendor/etc/seccomp_policy/codec2.vendor.base-arm64.policy";
 #else
-    "/vendor/etc/seccomp_policy/codec2.vendor.base-arm.policy";
+        "/vendor/etc/seccomp_policy/codec2.vendor.base-arm.policy";
 #endif
 
 constexpr const char* kExtSeccompPolicyPath =
 #ifdef __LP64__
-    "/vendor/etc/seccomp_policy/codec2.vendor.ext-arm64.policy";
+        "/vendor/etc/seccomp_policy/codec2.vendor.ext-arm64.policy";
 #else
-    "/vendor/etc/seccomp_policy/codec2.vendor.ext-arm.policy";
+        "/vendor/etc/seccomp_policy/codec2.vendor.ext-arm.policy";
 #endif
 
 constexpr const char* kCoreLibName = "libqcodec2_core.so";
-constexpr const char* kFactoryGetterSymbol = "QC2ComponentStoreFactoryGetter";
+constexpr const char* kStoreGetterSymbol = "_ZN3qc217QC2ComponentStore3GetEv";
 
-class QC2ComponentStoreFactory {
-public:
-    virtual ~QC2ComponentStoreFactory() = default;
-    virtual std::shared_ptr<C2ComponentStore> getStore() = 0;
-};
-
-using QC2ComponentStoreFactoryGetter_t = QC2ComponentStoreFactory* (*)(int major, int minor);
+using QC2ComponentStoreGet_t = std::shared_ptr<C2ComponentStore> (*)();
 
 }  // namespace
 
@@ -102,17 +96,16 @@ int main(int argc, char** argv) {
         return 0;
     }
 
-    auto getter = reinterpret_cast<QC2ComponentStoreFactoryGetter_t>(
-        dlsym(handle, kFactoryGetterSymbol));
-    if (getter == nullptr) {
-        ALOGE("QC2HALService: failed to load symbol %s: %s", kFactoryGetterSymbol, dlerror());
+    auto getStore = reinterpret_cast<QC2ComponentStoreGet_t>(dlsym(handle, kStoreGetterSymbol));
+    if (getStore == nullptr) {
+        ALOGE("QC2HALService: failed to load symbol %s: %s", kStoreGetterSymbol, dlerror());
         dlclose(handle);
         return 0;
     }
 
-    QC2ComponentStoreFactory* factory = getter(1, 0);
-    if (factory == nullptr) {
-        ALOGE("QC2HALService: failed to get Store factory !");
+    std::shared_ptr<C2ComponentStore> store = getStore();
+    if (store == nullptr) {
+        ALOGE("QC2HALService: failed to get ComponentStore!");
         dlclose(handle);
         return 0;
     }
@@ -120,7 +113,7 @@ int main(int argc, char** argv) {
     using android::hardware::media::c2::V1_0::IComponentStore;
     using android::hardware::media::c2::V1_0::utils::ComponentStore;
 
-    android::sp<IComponentStore> service = new ComponentStore(factory->getStore());
+    android::sp<IComponentStore> service = new ComponentStore(store);
     if (service == nullptr) {
         ALOGE("Cannot create Codec2's IComponentStore default service.");
         dlclose(handle);

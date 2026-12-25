@@ -1,4 +1,5 @@
 //
+// SPDX-FileCopyrightText: The LineageOS Project
 // SPDX-License-Identifier: Apache-2.0
 //
 
@@ -31,4 +32,23 @@ cc_binary {
         "-Wall",
         "-Werror",
     ],
+
+    required: [
+        "codec2.vendor.base-arm64.policy",
+        "codec2.vendor.ext-arm64.policy",
+    ],
+}
+
+prebuilt_etc {
+    name: "codec2.vendor.base-arm64.policy",
+    src: "codec2.vendor.base-arm64.policy",
+    relative_install_path: "seccomp_policy",
+    vendor: true,
+}
+
+prebuilt_etc {
+    name: "codec2.vendor.ext-arm64.policy",
+    src: "codec2.vendor.ext-arm64.policy",
+    relative_install_path: "seccomp_policy",
+    vendor: true,
 }

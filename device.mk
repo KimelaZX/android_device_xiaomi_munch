@@ -110,7 +110,9 @@ PRODUCT_PACKAGES += \
     libeffectproxy \
     libldnhncr \
     libqcompostprocbundle \
+    libqcompostprocbundle_lib_symlink \
     libqcomvisualizer \
+    libqcomvisualizer_lib_symlink \
     libqcomvoiceprocessing \
     libreverbwrapper \
     libtinyalsa_st_shim \

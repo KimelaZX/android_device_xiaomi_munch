@@ -113,6 +113,7 @@ PRODUCT_PACKAGES += \
     libqcomvisualizer \
     libqcomvoiceprocessing \
     libreverbwrapper \
+    libtinyalsa_st_shim \
     libvisualizer \
     libvolumelistener
 

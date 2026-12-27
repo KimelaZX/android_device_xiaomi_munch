@@ -23,13 +23,11 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
-import android.provider.Settings;
 import android.service.quicksettings.Tile;
 import android.service.quicksettings.TileService;
 import androidx.preference.PreferenceManager;
 
 import org.lineageos.settings.display.DcDimmingTileService;
-import org.lineageos.settings.utils.FileUtils;
 
 public class HBMModeTileService extends TileService {
 
@@ -37,8 +35,6 @@ public class HBMModeTileService extends TileService {
         @Override
         public void onReceive(Context context, Intent intent) {
             if (Intent.ACTION_SCREEN_OFF.equals(intent.getAction())) {
-                SharedPreferences sharedPrefs = PreferenceManager.getDefaultSharedPreferences(context);
-                sharedPrefs.edit().putBoolean(HBMUtils.KEY_HBM, false).apply();
                 updateUI(false);
             }
         }
@@ -71,7 +67,7 @@ public class HBMModeTileService extends TileService {
         super.onStartListening();
         Tile tile = getQsTile();
         SharedPreferences sharedPrefs = PreferenceManager.getDefaultSharedPreferences(this);
-        boolean hbmSupported = FileUtils.fileExists(HBMUtils.getHbmNode());
+        boolean hbmSupported = HBMUtils.isSupported();
         boolean dcDimmingEnabled = sharedPrefs.getBoolean(
                 DcDimmingTileService.DC_DIMMING_ENABLE_KEY, false);
         if (!hbmSupported || dcDimmingEnabled) {
@@ -81,12 +77,7 @@ public class HBMModeTileService extends TileService {
             }
             return;
         }
-        boolean actualEnabled = HBMUtils.isInteractive(this)
-                && FileUtils.getFileValueAsBoolean(HBMUtils.getHbmNode(), false);
-        if (sharedPrefs.getBoolean(HBMUtils.KEY_HBM, false) != actualEnabled) {
-            sharedPrefs.edit().putBoolean(HBMUtils.KEY_HBM, actualEnabled).apply();
-        }
-        updateUI(actualEnabled);
+        updateUI(HBMUtils.isActive(this));
     }
 
     @Override
@@ -97,7 +88,7 @@ public class HBMModeTileService extends TileService {
     @Override
     public void onClick() {
         super.onClick();
-        if (!HBMUtils.isInteractive(this) || !FileUtils.fileExists(HBMUtils.getHbmNode())) {
+        if (!HBMUtils.isInteractive(this) || !HBMUtils.isSupported()) {
             return;
         }
         SharedPreferences sharedPrefs = PreferenceManager.getDefaultSharedPreferences(this);
@@ -105,14 +96,9 @@ public class HBMModeTileService extends TileService {
         if (dcDimmingEnabled) {
             return;
         }
-        final boolean currentlyEnabled = FileUtils.getFileValueAsBoolean(HBMUtils.getHbmNode(), false);
-        final boolean enabled = !currentlyEnabled;
-        if (!FileUtils.writeLine(HBMUtils.getHbmNode(), enabled ? "1" : "0")) {
+        final boolean enabled = !HBMUtils.isActive(this);
+        if (!HBMUtils.setActive(this, enabled)) {
             return;
-        }
-        if (enabled) {
-            FileUtils.writeLine(HBMUtils.BACKLIGHT_NODE, "2047");
-            Settings.System.putInt(getContentResolver(), Settings.System.SCREEN_BRIGHTNESS, 255);
         }
         sharedPrefs.edit().putBoolean(HBMUtils.KEY_HBM, enabled).apply();
         updateUI(enabled);

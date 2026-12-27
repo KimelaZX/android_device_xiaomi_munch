@@ -30,3 +30,15 @@ allow devicesettings_app vendor_sysfs_battery_supply:file rw_file_perms;
 
 # KCAL color calibration
 allow devicesettings_app vendor_sysfs_kcal:file { getattr open read write };
+
+hal_client_domain(devicesettings_app, hal_lineage_health)
+
+allow devicesettings_app sysfs_touchpanel:dir search;
+allow devicesettings_app sysfs_touchpanel:file rw_file_perms;
+
+r_dir_file(devicesettings_app, vendor_sysfs_kgsl)
+allow devicesettings_app vendor_sysfs_kgsl:file rw_file_perms;
+allow devicesettings_app vendor_sysfs_kgsl_gpuclk:file r_file_perms;
+allow devicesettings_app vendor_sysfs_block_io:file rw_file_perms;
+allow devicesettings_app vendor_proc_vm:file r_file_perms;
+r_dir_file(devicesettings_app, vendor_sysfs_wireguard)

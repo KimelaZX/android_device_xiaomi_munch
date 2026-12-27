@@ -1,0 +1,2 @@
+# Same access as to the unlabelled files in /proc before
+allow vendor_hal_perf_default vendor_proc_vm:file rw_file_perms;

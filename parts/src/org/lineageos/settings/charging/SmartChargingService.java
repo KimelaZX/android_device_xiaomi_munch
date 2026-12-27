@@ -37,6 +37,7 @@ public class SmartChargingService extends Service {
     private ChargingUtils mChargingUtils;
     private boolean mReceiverRegistered = false;
     private boolean mLimitTriggered = false;
+    private boolean mBypassPaused = false;
     private Boolean mLastChargingEnabled = null;
 
     private final BroadcastReceiver mBatteryReceiver = new BroadcastReceiver() {
@@ -46,12 +47,11 @@ public class SmartChargingService extends Service {
             if (Intent.ACTION_BATTERY_CHANGED.equals(action)) {
                 int level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1);
                 int scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, 100);
-                int status = intent.getIntExtra(BatteryManager.EXTRA_STATUS, -1);
                 int plugged = intent.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0);
 
                 if (scale > 0 && level >= 0) {
                     int batteryPct = (level * 100) / scale;
-                    handleBatteryUpdate(batteryPct, status, plugged != 0);
+                    handleBatteryUpdate(batteryPct, plugged);
                 }
             } else if (Intent.ACTION_POWER_CONNECTED.equals(action)) {
                 handlePowerStateChanged(true);
@@ -90,7 +90,7 @@ public class SmartChargingService extends Service {
             int scale = batteryIntent.getIntExtra(BatteryManager.EXTRA_SCALE, 100);
             int plugged = batteryIntent.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0);
             if (scale > 0 && level >= 0) {
-                handleBatteryUpdate((level * 100) / scale, -1, plugged != 0);
+                handleBatteryUpdate((level * 100) / scale, plugged);
             }
         }
     }
@@ -116,14 +116,25 @@ public class SmartChargingService extends Service {
         }
     }
 
-    private void handleBatteryUpdate(int batteryPct, int status, boolean isPlugged) {
-        if (!isPlugged) {
+    // Wall chargers only: a computer's USB port may not power the phone without the battery.
+    private boolean canBypass(int batteryPct, int plugged) {
+        if (plugged != BatteryManager.BATTERY_PLUGGED_AC) {
+            return false;
+        }
+        int minLevel = mBypassPaused
+                ? ChargingUtils.RESUME_BYPASS_LEVEL : ChargingUtils.MIN_BYPASS_LEVEL;
+        mBypassPaused = batteryPct < minLevel;
+        return !mBypassPaused;
+    }
+
+    private void handleBatteryUpdate(int batteryPct, int plugged) {
+        if (plugged == 0) {
             mLimitTriggered = false;
             return;
         }
 
         // Bypass charging mode overrides limit
-        if (mChargingUtils.isBypassChargingEnabled()) {
+        if (mChargingUtils.isBypassChargingEnabled() && canBypass(batteryPct, plugged)) {
             mLimitTriggered = false;
             applyChargingEnabled(false);
             return;

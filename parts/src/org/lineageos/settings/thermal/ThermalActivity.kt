@@ -21,17 +21,22 @@ import android.os.Bundle
 import android.service.quicksettings.TileService
 import org.lineageos.settings.ui.BaseHyperActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import org.lineageos.settings.R
 import org.lineageos.settings.ui.HyperArrowPreference
 import org.lineageos.settings.ui.HyperCard
+import org.lineageos.settings.ui.HyperMainSwitchCard
 import org.lineageos.settings.ui.HyperMiuixTheme
 import org.lineageos.settings.ui.HyperPerAppListScreen
 import org.lineageos.settings.ui.HyperSingleChoiceDialog
@@ -60,9 +65,11 @@ class ThermalActivity : BaseHyperActivity() {
                 val globalOptions = listOf(stringResource(R.string.thermal_global_per_app)) + modes
                 var globalState by remember { mutableIntStateOf(utils.globalState) }
                 var showGlobalDialog by remember { mutableStateOf(false) }
+                var enabled by remember { mutableStateOf(ThermalUtils.isServiceEnabled(context)) }
 
                 LaunchedEffect(resumeTick) {
                     globalState = utils.globalState
+                    enabled = ThermalUtils.isServiceEnabled(context)
                 }
                 val globalSelectedIdx = (globalState + 1).coerceIn(0, globalOptions.lastIndex)
 
@@ -74,11 +81,25 @@ class ThermalActivity : BaseHyperActivity() {
                     onSelectState = { pkg, state -> utils.writePackage(pkg, state) },
                     onBack = { finish() },
                     headerContent = {
+                        HyperMainSwitchCard(
+                            title = stringResource(R.string.thermal_enable_title),
+                            checked = enabled,
+                            onCheckedChange = { checked ->
+                                enabled = checked
+                                ThermalUtils.setServiceEnabled(context, checked)
+                                TileService.requestListeningState(
+                                    context,
+                                    ComponentName(context, ThermalTileService::class.java),
+                                )
+                            },
+                        )
+                        Spacer(modifier = Modifier.height(12.dp))
                         HyperCard {
                             HyperArrowPreference(
                                 title = stringResource(R.string.thermal_global_title),
                                 summary = stringResource(R.string.thermal_global_summary),
                                 endText = globalOptions[globalSelectedIdx],
+                                enabled = enabled,
                                 onClick = { showGlobalDialog = true },
                             )
                         }

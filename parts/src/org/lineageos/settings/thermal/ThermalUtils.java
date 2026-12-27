@@ -40,6 +40,7 @@ public final class ThermalUtils {
 
     private static final String THERMAL_CONTROL = "thermal_control_v2";
     private static final String THERMAL_GLOBAL_STATE = "thermal.global_state";
+    private static final String THERMAL_ENABLED = "thermal_enabled";
 
     public static final int STATE_GLOBAL_OFF = -1;
     protected static final int STATE_DEFAULT = 0;
@@ -52,16 +53,17 @@ public final class ThermalUtils {
     protected static final int STATE_STREAMING = 7;
     protected static final int STATE_VIDEO = 8;
 
+    // Numbers of the configs in /vendor/etc/thermal-map.conf
     private static final Map<Integer, String> THERMAL_STATE_MAP = Map.of(
-        STATE_DEFAULT, "0",
-        STATE_BENCHMARK, "10",
-        STATE_BROWSER, "11",
-        STATE_CAMERA, "12",
-        STATE_DIALER, "8",
-        STATE_GAMING, "15",
-        STATE_NAVIGATION, "19",
-        STATE_STREAMING, "4",
-        STATE_VIDEO, "21"
+        STATE_DEFAULT, "0", // thermal-normal.conf
+        STATE_BENCHMARK, "10", // thermal-nolimits.conf
+        STATE_BROWSER, "11", // thermal-class0.conf
+        STATE_CAMERA, "12", // thermal-camera.conf
+        STATE_DIALER, "8", // thermal-phone.conf
+        STATE_GAMING, "9", // thermal-tgame.conf
+        STATE_NAVIGATION, "19", // thermal-navigation.conf
+        STATE_STREAMING, "4", // thermal-videochat.conf
+        STATE_VIDEO, "21" // thermal-video.conf
     );
 
     private static final String THERMAL_BENCHMARK = "thermal.benchmark=";
@@ -88,9 +90,28 @@ public final class ThermalUtils {
     }
 
     public static void startService(Context context) {
+        if (!isServiceEnabled(context)) {
+            return;
+        }
         new ThermalUtils(context).applyBaselineFromGlobal();
         context.startServiceAsUser(new Intent(context, ThermalService.class),
                 UserHandle.CURRENT);
+    }
+
+    public static boolean isServiceEnabled(Context context) {
+        return PreferenceManager.getDefaultSharedPreferences(context)
+                .getBoolean(THERMAL_ENABLED, true);
+    }
+
+    public static void setServiceEnabled(Context context, boolean enabled) {
+        PreferenceManager.getDefaultSharedPreferences(context).edit()
+                .putBoolean(THERMAL_ENABLED, enabled).apply();
+        if (enabled) {
+            startService(context);
+        } else {
+            context.stopServiceAsUser(new Intent(context, ThermalService.class),
+                    UserHandle.CURRENT);
+        }
     }
 
     public int getGlobalState() {
@@ -106,6 +127,10 @@ public final class ThermalUtils {
     }
 
     public void applyBaselineFromGlobal() {
+        if (!isServiceEnabled(mContext)) {
+            setDefaultThermalProfile();
+            return;
+        }
         int globalState = getGlobalState();
         if (globalState != STATE_GLOBAL_OFF) {
             FileUtils.writeLine(THERMAL_SCONFIG, THERMAL_STATE_MAP.get(globalState));

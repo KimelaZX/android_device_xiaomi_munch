@@ -26,9 +26,6 @@ import android.util.Log
 /**
  * Direct HwBinder client for `vendor.xiaomi.hardware.displayfeature@1.0::IDisplayFeature`
  * without requiring the generated vendor Java stub JAR.
- *
- * Transaction code verified from vendor.xiaomi.hardware.displayfeature@1.0-impl.so vtable:
- *  1: setFeature(int32 displayId, int32 mode, int32 value, int32 cookie)
  */
 object DisplayFeatureClient {
 
@@ -38,12 +35,15 @@ object DisplayFeatureClient {
     private const val INSTANCE_NAME = "default"
     private const val LOOKUP_BACKOFF_MS = 30_000L
 
-    private const val TRANSACT_SET_FEATURE = 1
+    // Order of the methods in hardware/xiaomi's IDisplayFeature.hal
+    private const val TRANSACT_SEND_MESSAGE = 3
+    private const val TRANSACT_SET_FEATURE = 7
     private const val DISPLAY_PRIMARY = 0
 
-    private const val EXPERT_MODE = 26
+    const val EXPERT_MODE = 26
     private const val EXPERT_VALUE = 0
     private const val EXPERT_COOKIE = 10
+    private const val EXPERT_DISABLE_COOKIE = 11
 
     enum class ColorProfile(
         val key: String,
@@ -109,22 +109,19 @@ object DisplayFeatureClient {
     val isAvailable: Boolean
         get() = getService() != null
 
-    fun setFeature(mode: Int, value: Int, cookie: Int): Boolean {
+    private fun transact(code: Int, what: String, writeArgs: HwParcel.() -> Unit): Boolean {
         val binder = getService() ?: return false
         val request = HwParcel()
         val reply = HwParcel()
         return try {
             request.writeInterfaceToken(INTERFACE_DESCRIPTOR)
-            request.writeInt32(DISPLAY_PRIMARY)
-            request.writeInt32(mode)
-            request.writeInt32(value)
-            request.writeInt32(cookie)
-            binder.transact(TRANSACT_SET_FEATURE, request, reply, 0)
+            request.writeArgs()
+            binder.transact(code, request, reply, 0)
             reply.verifySuccess()
             request.releaseTemporaryStorage()
             true
         } catch (e: Exception) {
-            Log.e(TAG, "setFeature($mode, $value, $cookie) failed", e)
+            Log.e(TAG, "$what failed", e)
             cachedBinder = null
             nextLookupMs = SystemClock.elapsedRealtime() + LOOKUP_BACKOFF_MS
             false
@@ -133,6 +130,24 @@ object DisplayFeatureClient {
             reply.release()
         }
     }
+
+    fun setFeature(mode: Int, value: Int, cookie: Int): Boolean =
+        transact(TRANSACT_SET_FEATURE, "setFeature($mode, $value, $cookie)") {
+            writeInt32(DISPLAY_PRIMARY)
+            writeInt32(mode)
+            writeInt32(value)
+            writeInt32(cookie)
+        }
+
+    fun sendMessage(index: Int, value: Int, cmd: String = ""): Boolean =
+        transact(TRANSACT_SEND_MESSAGE, "sendMessage($index, $value)") {
+            writeInt32(index)
+            writeInt32(value)
+            writeString(cmd)
+        }
+
+    fun disableExpertMode(): Boolean =
+        setFeature(EXPERT_MODE, EXPERT_VALUE, EXPERT_DISABLE_COOKIE)
 
     fun applyProfile(profile: ColorProfile): Boolean {
         if (profile == ColorProfile.DEFAULT) return true

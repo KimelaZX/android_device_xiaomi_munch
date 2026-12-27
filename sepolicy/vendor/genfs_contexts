@@ -165,3 +165,44 @@ genfscon sysfs /module/msm_drm/parameters/kcal_sat u:object_r:vendor_sysfs_kcal:
 genfscon sysfs /module/msm_drm/parameters/kcal_val u:object_r:vendor_sysfs_kcal:s0
 genfscon sysfs /module/msm_drm/parameters/kcal_cont u:object_r:vendor_sysfs_kcal:s0
 genfscon sysfs /module/msm_drm/parameters/kcal_hue u:object_r:vendor_sysfs_kcal:s0
+
+genfscon sysfs /devices/platform/soc/1d84000.ufshc/host0/target0:0:0/0:0:0:0/block/sda/queue/scheduler u:object_r:vendor_sysfs_block_io:s0
+genfscon sysfs /devices/platform/soc/1d84000.ufshc/host0/target0:0:0/0:0:0:1/block/sdb/queue/scheduler u:object_r:vendor_sysfs_block_io:s0
+genfscon sysfs /devices/platform/soc/1d84000.ufshc/host0/target0:0:0/0:0:0:2/block/sdc/queue/scheduler u:object_r:vendor_sysfs_block_io:s0
+genfscon sysfs /devices/platform/soc/1d84000.ufshc/host0/target0:0:0/0:0:0:3/block/sdd/queue/scheduler u:object_r:vendor_sysfs_block_io:s0
+genfscon sysfs /devices/platform/soc/1d84000.ufshc/host0/target0:0:0/0:0:0:4/block/sde/queue/scheduler u:object_r:vendor_sysfs_block_io:s0
+genfscon sysfs /devices/platform/soc/1d84000.ufshc/host0/target0:0:0/0:0:0:5/block/sdf/queue/scheduler u:object_r:vendor_sysfs_block_io:s0
+genfscon sysfs /devices/platform/soc/1d84000.ufshc/host0/target0:0:0/0:0:0:0/block/sda/queue/read_ahead_kb u:object_r:vendor_sysfs_block_io:s0
+genfscon sysfs /devices/platform/soc/1d84000.ufshc/host0/target0:0:0/0:0:0:1/block/sdb/queue/read_ahead_kb u:object_r:vendor_sysfs_block_io:s0
+genfscon sysfs /devices/platform/soc/1d84000.ufshc/host0/target0:0:0/0:0:0:2/block/sdc/queue/read_ahead_kb u:object_r:vendor_sysfs_block_io:s0
+genfscon sysfs /devices/platform/soc/1d84000.ufshc/host0/target0:0:0/0:0:0:3/block/sdd/queue/read_ahead_kb u:object_r:vendor_sysfs_block_io:s0
+genfscon sysfs /devices/platform/soc/1d84000.ufshc/host0/target0:0:0/0:0:0:4/block/sde/queue/read_ahead_kb u:object_r:vendor_sysfs_block_io:s0
+genfscon sysfs /devices/platform/soc/1d84000.ufshc/host0/target0:0:0/0:0:0:5/block/sdf/queue/read_ahead_kb u:object_r:vendor_sysfs_block_io:s0
+
+genfscon proc /sys/vm/admin_reserve_kbytes        u:object_r:vendor_proc_vm:s0
+genfscon proc /sys/vm/block_dump                  u:object_r:vendor_proc_vm:s0
+genfscon proc /sys/vm/compact_unevictable_allowed u:object_r:vendor_proc_vm:s0
+genfscon proc /sys/vm/dirty_ratio                 u:object_r:vendor_proc_vm:s0
+genfscon proc /sys/vm/dirtytime_expire_seconds    u:object_r:vendor_proc_vm:s0
+genfscon proc /sys/vm/extfrag_threshold           u:object_r:vendor_proc_vm:s0
+genfscon proc /sys/vm/kswapd_threads              u:object_r:vendor_proc_vm:s0
+genfscon proc /sys/vm/laptop_mode                 u:object_r:vendor_proc_vm:s0
+genfscon proc /sys/vm/legacy_va_layout            u:object_r:vendor_proc_vm:s0
+genfscon proc /sys/vm/lowmem_reserve_ratio        u:object_r:vendor_proc_vm:s0
+genfscon proc /sys/vm/min_free_kbytes             u:object_r:vendor_proc_vm:s0
+genfscon proc /sys/vm/oom_dump_tasks              u:object_r:vendor_proc_vm:s0
+genfscon proc /sys/vm/oom_kill_allocating_task    u:object_r:vendor_proc_vm:s0
+genfscon proc /sys/vm/overcommit_kbytes           u:object_r:vendor_proc_vm:s0
+genfscon proc /sys/vm/overcommit_ratio            u:object_r:vendor_proc_vm:s0
+genfscon proc /sys/vm/page_lock_unfairness        u:object_r:vendor_proc_vm:s0
+genfscon proc /sys/vm/panic_on_oom                u:object_r:vendor_proc_vm:s0
+genfscon proc /sys/vm/percpu_pagelist_fraction    u:object_r:vendor_proc_vm:s0
+genfscon proc /sys/vm/reap_mem_on_sigkill         u:object_r:vendor_proc_vm:s0
+genfscon proc /sys/vm/stat_interval               u:object_r:vendor_proc_vm:s0
+genfscon proc /sys/vm/swappiness                  u:object_r:vendor_proc_vm:s0
+genfscon proc /sys/vm/unprivileged_userfaultfd    u:object_r:vendor_proc_vm:s0
+genfscon proc /sys/vm/user_reserve_kbytes         u:object_r:vendor_proc_vm:s0
+genfscon proc /sys/vm/vfs_cache_pressure          u:object_r:vendor_proc_vm:s0
+genfscon proc /sys/vm/want_old_faultaround_pte    u:object_r:vendor_proc_vm:s0
+
+genfscon sysfs /module/wireguard u:object_r:vendor_sysfs_wireguard:s0

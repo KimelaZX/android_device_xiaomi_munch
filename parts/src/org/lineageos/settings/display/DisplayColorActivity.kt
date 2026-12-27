@@ -41,6 +41,7 @@ import org.lineageos.settings.ui.HyperMiuixTheme
 import org.lineageos.settings.ui.HyperScaffold
 import org.lineageos.settings.ui.HyperSingleChoiceDialog
 import org.lineageos.settings.ui.HyperSwitchPreference
+import org.lineageos.settings.utils.RomUtils
 
 class DisplayColorActivity : BaseHyperActivity() {
 
@@ -99,7 +100,8 @@ class DisplayColorActivity : BaseHyperActivity() {
                                 title = stringResource(R.string.display_color_aod_standard_title),
                                 summary = stringResource(R.string.display_color_aod_standard_summary),
                                 checked = aodStandard,
-                                enabled = supported && currentProfile != ColorProfile.DEFAULT,
+                                enabled = supported &&
+                                    (currentProfile != ColorProfile.DEFAULT || RomUtils.isAospRom()),
                                 onCheckedChange = { checked ->
                                     aodStandard = checked
                                     DisplayColorUtils.setAodStandardEnabled(context, checked)

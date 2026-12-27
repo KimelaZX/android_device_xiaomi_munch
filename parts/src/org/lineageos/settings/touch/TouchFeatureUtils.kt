@@ -22,9 +22,12 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.SharedPreferences
 import androidx.preference.PreferenceManager
+import org.lineageos.settings.R
+import org.lineageos.settings.utils.FileUtils
 
 object TouchFeatureUtils {
 
+    private const val PREF_TOUCH_POLLING = "high_touch_polling"
     private const val PREF_GAME_MODE = "touch_feature_game_mode"
     private const val PREF_SENSITIVITY = "touch_feature_sensitivity"
     private const val PREF_TOLERANCE = "touch_feature_tolerance"
@@ -96,25 +99,31 @@ object TouchFeatureUtils {
             .putInt(PREF_EDGE_FILTER, TouchFeatureClient.EDGE_FILTER_DEFAULT)
             .apply()
         if (isGameModeEnabled(context)) {
-            applyTuningValues(context)
+            applyTuningValues(getGlobalTuning(context))
         }
     }
 
-    /**
-     * Applies current touch feature settings to the HAL.
-     *
-     * Note: FT3519T resets registers 0x81/0x85/0x8D when Touch_Game_Mode transitions to 1,
-     * so MODE_GAME_MODE must always be written BEFORE individual tuning modes.
-     */
     fun applyAll(context: Context) {
         if (!TouchFeatureClient.isAvailable) return
-        if (isGameModeEnabled(context)) {
-            TouchFeatureClient.setModeValue(TouchFeatureClient.MODE_GAME_MODE, 1)
-            applyTuningValues(context)
-            registerScreenOnReceiver(context)
-        } else {
-            TouchFeatureClient.setModeValue(TouchFeatureClient.MODE_GAME_MODE, 0)
+        val appTuning = AppTouchUtils.activeTuning
+        when {
+            appTuning != null -> applyGameMode(context, appTuning)
+            isGameModeEnabled(context) -> applyGameMode(context, getGlobalTuning(context))
+            else -> TouchFeatureClient.resetMode(TouchFeatureClient.MODE_GAME_MODE)
         }
+    }
+
+    private fun getGlobalTuning(context: Context) = TouchTuning(
+        sensitivity = getSensitivity(context),
+        tolerance = getTolerance(context),
+        edgeFilter = getEdgeFilter(context),
+    )
+
+    private fun applyGameMode(context: Context, tuning: TouchTuning) {
+        TouchFeatureClient.setModeValue(TouchFeatureClient.MODE_GAME_MODE, 1)
+        TouchFeatureClient.setModeValue(TouchFeatureClient.MODE_ACTIVE, 1)
+        applyTuningValues(tuning)
+        registerScreenOnReceiver(context)
     }
 
     @Synchronized
@@ -123,7 +132,7 @@ object TouchFeatureUtils {
         val appContext = context.applicationContext
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(ctx: Context, intent: Intent) {
-                if (Intent.ACTION_SCREEN_ON == intent.action && isGameModeEnabled(appContext)) {
+                if (Intent.ACTION_SCREEN_ON == intent.action && isInUse(appContext)) {
                     applyAll(appContext)
                 }
             }
@@ -133,19 +142,29 @@ object TouchFeatureUtils {
         screenReceiverRegistered = true
     }
 
-    private fun applyTuningValues(context: Context) {
-        TouchFeatureClient.setModeValue(
-            TouchFeatureClient.MODE_UP_THRESHOLD,
-            getSensitivity(context),
-        )
-        TouchFeatureClient.setModeValue(
-            TouchFeatureClient.MODE_TOLERANCE,
-            getTolerance(context),
-        )
-        TouchFeatureClient.setModeValue(
-            TouchFeatureClient.MODE_EDGE_FILTER,
-            getEdgeFilter(context),
-        )
+    private fun applyTuningValues(tuning: TouchTuning) {
+        TouchFeatureClient.setModeValue(TouchFeatureClient.MODE_UP_THRESHOLD, tuning.sensitivity)
+        TouchFeatureClient.setModeValue(TouchFeatureClient.MODE_TOLERANCE, tuning.tolerance)
+        TouchFeatureClient.setModeValue(TouchFeatureClient.MODE_EDGE_FILTER, tuning.edgeFilter)
+    }
+
+    private fun isInUse(context: Context): Boolean =
+        AppTouchUtils.activeTuning != null || isGameModeEnabled(context)
+
+    private fun touchPollingNode(context: Context): String =
+        context.getString(R.string.config_touchPollingSysNode)
+
+    fun isTouchPollingSupported(context: Context): Boolean =
+        FileUtils.isFileWritable(touchPollingNode(context))
+
+    fun isTouchPollingEnabled(context: Context): Boolean =
+        FileUtils.readOneLine(touchPollingNode(context))?.trim() == "1"
+
+    fun setTouchPolling(context: Context, enabled: Boolean): Boolean {
+        if (!FileUtils.writeLine(touchPollingNode(context), if (enabled) "1" else "0")) return false
+        prefs(context).edit().putBoolean(PREF_TOUCH_POLLING, enabled).apply()
+        if (isInUse(context)) applyAll(context)
+        return true
     }
 
     @JvmStatic
@@ -153,5 +172,6 @@ object TouchFeatureUtils {
         if (isGameModeEnabled(context)) {
             applyAll(context)
         }
+        AppTouchUtils.restoreOnBoot(context)
     }
 }

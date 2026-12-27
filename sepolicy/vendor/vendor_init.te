@@ -19,3 +19,16 @@ allow vendor_init device:file { create read write };
 
 # Assign KCAL module parameters to the system UID at boot.
 allow vendor_init vendor_sysfs_kcal:file setattr;
+
+get_prop(vendor_init, system_kernel_prop)
+allow vendor_init {
+    proc_extra_free_kbytes
+    proc_max_map_count
+    proc_net
+    proc_overcommit_memory
+    proc_page_cluster
+    proc_watermark_boost_factor
+    proc_watermark_scale_factor
+    vendor_proc_vm
+    vendor_sysfs_block_io
+}:file w_file_perms;

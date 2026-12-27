@@ -18,13 +18,17 @@ package org.lineageos.settings.charging;
 
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.SharedPreferences;
+import android.os.BatteryManager;
 import android.os.IBinder;
 import android.os.RemoteException;
 import android.os.ServiceManager;
 import android.util.Log;
 
 import androidx.preference.PreferenceManager;
+
+import org.lineageos.settings.R;
 
 import vendor.lineage.health.ChargingControlSupportedMode;
 import vendor.lineage.health.IChargingControl;
@@ -37,6 +41,10 @@ public class ChargingUtils {
     public static final String KEY_CHARGING_CONTROL_ENABLED = "charging_control_enabled";
     public static final String KEY_CHARGING_CONTROL_LIMIT = "charging_control_limit";
     public static final String KEY_CHARGING_CONTROL_BYPASS = "charging_control_bypass";
+
+    static final int MIN_BYPASS_LEVEL = 20;
+    static final int RESUME_BYPASS_LEVEL = 25;
+    private static final int MAX_BYPASS_TEMPERATURE = 450; // tenths of a degree Celsius
 
     private static ChargingUtils sInstance;
 
@@ -145,8 +153,10 @@ public class ChargingUtils {
                 | ChargingControlSupportedMode.LIMIT)) != 0;
     }
 
+    // Stopping the charge is a bypass on munch: only the battery is cut off, USB input stays on.
     public boolean isBypassModeSupported() {
-        return (getSupportedMode() & ChargingControlSupportedMode.BYPASS) != 0;
+        return (getSupportedMode() & (ChargingControlSupportedMode.TOGGLE
+                | ChargingControlSupportedMode.BYPASS)) != 0;
     }
 
     public boolean isEnabled() {
@@ -173,6 +183,26 @@ public class ChargingUtils {
         mSharedPrefs.edit().putBoolean(KEY_CHARGING_CONTROL_BYPASS, enabled).apply();
     }
 
+    public String requestBypassCharging(boolean enabled) {
+        if (enabled) {
+            Intent battery = mContext.registerReceiver(null,
+                    new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+            if (battery != null) {
+                int temperature = battery.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0);
+                if (temperature >= MAX_BYPASS_TEMPERATURE) {
+                    return mContext.getString(R.string.bypass_too_hot, temperature / 10f);
+                }
+                int level = battery.getIntExtra(BatteryManager.EXTRA_LEVEL, 100);
+                if (level < MIN_BYPASS_LEVEL) {
+                    return mContext.getString(R.string.bypass_battery_low, MIN_BYPASS_LEVEL);
+                }
+            }
+        }
+        setBypassChargingEnabled(enabled);
+        checkService(mContext);
+        return null;
+    }
+
     public static void checkService(Context context) {
         ChargingUtils utils = getInstance(context);
         Intent intent = new Intent(context, SmartChargingService.class);
@@ -180,8 +210,9 @@ public class ChargingUtils {
             intent.setAction(SmartChargingService.ACTION_RE_EVALUATE);
             context.startService(intent);
         } else {
+            // The service re-enables charging when it stops. Do not do it here: the system's
+            // charging control may have stopped it.
             context.stopService(intent);
-            utils.setChargingEnabled(true);
         }
     }
 }

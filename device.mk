@@ -348,7 +348,8 @@ PRODUCT_PACKAGES += \
     init.qcom.early_boot.sh \
     init.qcom.post_boot.sh \
     init.qcom.sh \
-    init.qti.dcvs.sh
+    init.qti.dcvs.sh \
+    init.xiaomiparts.sh
 
 PRODUCT_PACKAGES += \
     init.qcom.power.rc \
@@ -356,6 +357,7 @@ PRODUCT_PACKAGES += \
     init.recovery.qcom.rc \
     init.target.rc \
     init.xiaomi.rc \
+    init.xiaomiparts.rc \
     ueventd.qcom.rc
 
 # Sensors

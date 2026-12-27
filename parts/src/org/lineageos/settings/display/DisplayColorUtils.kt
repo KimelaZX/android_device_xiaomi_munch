@@ -26,6 +26,7 @@ import android.os.Looper
 import android.provider.Settings
 import androidx.preference.PreferenceManager
 import org.lineageos.settings.display.DisplayFeatureClient.ColorProfile
+import org.lineageos.settings.utils.RomUtils
 
 object DisplayColorUtils {
 
@@ -50,9 +51,13 @@ object DisplayColorUtils {
     fun setProfile(context: Context, profile: ColorProfile) {
         val previous = getProfile(context)
         prefs(context).edit().putString(PREF_COLOR_PROFILE, profile.key).apply()
+        if (previous.isExpert && !profile.isExpert) DisplayFeatureClient.disableExpertMode()
         if (profile != ColorProfile.DEFAULT) {
+            SystemColorMode.release(profile)
             DisplayFeatureClient.applyProfile(profile)
             registerAodReceiver(context)
+        } else if (RomUtils.isAospRom()) {
+            SystemColorMode.apply(context)
         } else if (previous != ColorProfile.DEFAULT) {
             // Reset hardware color mode back to stock Vivid so previous override doesn't stick
             DisplayFeatureClient.applyProfile(ColorProfile.VIVID)
@@ -119,6 +124,8 @@ object DisplayColorUtils {
 
     @JvmStatic
     fun restoreOnBoot(context: Context) {
+        // Other ROMs have their own display engine.
+        if (RomUtils.isAospRom()) SystemColorMode.start(context)
         val profile = getProfile(context)
         if (profile != ColorProfile.DEFAULT && DisplayFeatureClient.isAvailable) {
             DisplayFeatureClient.applyProfile(profile)

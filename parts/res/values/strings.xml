@@ -19,6 +19,8 @@
     <!-- Thermal profiles -->
     <string name="thermal_title">Thermal profiles</string>
     <string name="thermal_summary">Adjust per-app thermal profiles for optimum performance</string>
+    <string name="thermal_enable_title">Use thermal profiles</string>
+    <string name="thermal_disabled">Off</string>
     <string name="thermal_global_title">Global thermal profile</string>
     <string name="thermal_global_summary">Baseline profile for apps without a custom per-app setting</string>
     <string name="thermal_global_per_app">Per-app</string>
@@ -66,7 +68,7 @@
 
     <!-- Fastcharge settings -->
     <string name="fastcharge_bypass_title">Bypass charging</string>
-    <string name="fastcharge_bypass_summary">Directly power device from charger (may reduce battery wear)</string>
+    <string name="fastcharge_bypass_summary">Power the phone from a wall charger without charging the battery. Pauses below 20%.</string>
     <string name="fastcharge_bypass_unavailable">Bypass charging not supported on this device</string>
 
     <!-- Charging control -->
@@ -77,7 +79,15 @@
     <string name="charging_control_limit_title">Charging limit</string>
     <string name="charging_control_limit_summary">Stop charging when battery reaches target</string>
 
+    <string name="bypass_too_hot">Bypass charging is not available while the battery is at %1$.1f °C</string>
+    <string name="bypass_battery_low">Bypass charging needs at least %1$d%% battery</string>
+    <string name="charging_speed_title">Charging speed</string>
+    <string name="charging_speed_summary">Slower charging keeps the battery cooler. Fast has no limit.</string>
+    <string name="charging_mode_slow">Slow (~10 W)</string>
+    <string name="charging_mode_medium">Medium (~18 W)</string>
+    <string name="charging_mode_fast">Fast</string>
     <!-- Kamis Stuff -->
+    <string name="settings_entry_summary">Display, audio, thermal, charging and kernel settings for this device</string>
     <string name="kamis_stuff_title">Kamis Stuff</string>
 
     <!-- Useless Mode -->
@@ -102,6 +112,7 @@
     <string name="cpu_max_freq_title">Maximum Frequency</string>
     <string name="efficiency_cluster_title">Efficiency Cluster</string>
     <string name="performance_cluster_title">Performance Cluster</string>
+    <string name="prime_cluster_title">Prime Core</string>
     <string name="action_reset">Reset</string>
     <string name="settings_applied">Settings applied successfully</string>
     <string name="settings_reset">Settings reset to default</string>
@@ -123,6 +134,8 @@
     <string name="sysmon_eff_max_freq">Efficiency Max Frequency</string>
     <string name="sysmon_perf_min_freq">Performance Min Frequency</string>
     <string name="sysmon_perf_max_freq">Performance Max Frequency</string>
+    <string name="sysmon_prime_min_freq">Prime Min Frequency</string>
+    <string name="sysmon_prime_max_freq">Prime Max Frequency</string>
     <string name="sysmon_gpu_usage">Usage</string>
     <string name="sysmon_gpu_cur_freq">Current Frequency</string>
     <string name="sysmon_gpu_max_freq">Max Frequency</string>
@@ -292,7 +305,6 @@
     <string name="value">Value</string>
     <string name="contrast">Contrast</string>
     <string name="hue">Hue</string>
-    <string name="grayscale">Grayscale Display</string>
 
     <string name="presets_dialog_title">Select Preset</string>
 
@@ -365,6 +377,32 @@
     <string name="touch_feature_info_footer">Enable Game touch mode to apply hardware touch sensitivity, stability, and edge rejection tuning.</string>
     <string name="touch_feature_unavailable">Xiaomi Touch Feature HAL is not available on this device.</string>
 
+    <string name="app_touch_title">Per-app touch settings</string>
+    <string name="app_touch_summary">Give games their own touch levels</string>
+    <string name="app_touch_subtitle">Used while the app is in front. Other apps keep the global touch settings.</string>
+    <string name="app_touch_global">Global</string>
+    <string name="app_touch_custom">Custom</string>
+    <string name="app_touch_enable_title">Use own touch settings</string>
+    <string name="app_touch_enable_summary">Turn on game touch mode with these levels</string>
+    <!-- Saturation -->
+    <string name="saturation_title">Display saturation</string>
+    <string name="saturation_summary">Control the saturation level of the display</string>
+    <string name="saturation_preview">Preview</string>
+    <string name="saturation_reset">Reset to 100%</string>
+    <string name="saturation_footer_summary">Changing the color mode in the display settings overrides the saturation until you set it again or restart.</string>
+    <!-- AI Master Picture Engine -->
+    <string name="screen_enhance_engine_title">AI Master Picture Engine</string>
+    <string name="screen_enhance_engine_summary">Video quality enhancement and motion compensation</string>
+    <string name="screen_enhance_engine_omx_hint">This feature relies on the hardware VPP engine and only takes effect when the video player uses the OMX decoder.</string>
+    <string name="screen_enhance_engine_s2h_title">Video picture quality enhancement</string>
+    <string name="screen_enhance_engine_s2h_summary">SDR to HDR smart video picture quality enhancement, making pictures more vivid</string>
+    <string name="screen_enhance_engine_memc_title">Dynamic picture compensation</string>
+    <string name="screen_enhance_engine_memc_summary">Motion compensation (MEMC) that makes low frame rate videos smoother. Uses slightly more power.</string>
+    <string name="vpp_select_apps_title">Manage video apps</string>
+    <string name="vpp_select_apps_summary_none">No apps selected</string>
+    <string name="vpp_select_apps_summary_count">%d apps selected</string>
+    <string name="vpp_app_on">On</string>
+    <string name="vpp_app_off">Off</string>
     <!-- Display Color Profile (IDisplayFeature) -->
     <string name="display_color_title">Display color profile</string>
     <string name="display_color_summary">Hardware color calibration via Xiaomi DisplayFeature</string>
@@ -387,8 +425,10 @@
     <string name="about_title">About</string>
     <string name="about_app_title" translatable="false">XiaomiParts</string>
     <string name="about_maintainer_title">Maintainer</string>
+    <string name="about_author_title">Original app</string>
     <string name="about_credits_category">Thanks to</string>
     <string name="about_source_category">Source Code</string>
+    <string name="about_source_original">Original app for stone</string>
     <string name="about_source_device_tree" translatable="false">Device Tree</string>
     <string name="about_source_vendor_tree" translatable="false">Vendor Tree</string>
     <string name="about_source_kernel_tree" translatable="false">Kernel Tree</string>
@@ -412,15 +452,13 @@
     <string name="about_spec_camera">Camera</string>
     <string name="about_spec_camera_front">Front %s</string>
     <string name="about_spec_camera_rear">Rear %s</string>
-    <string name="about_spec_cpu_sm6375">Snapdragon 695</string>
-    <string name="about_spec_cpu_sm4375">Snapdragon 4 Gen 1</string>
+    <string name="about_spec_cpu_sm8250" translatable="false">Snapdragon 870</string>
     <string name="brand_prefix_redmi">Redmi</string>
-    <string name="config_spec_battery" translatable="false">5000mAh</string>
+    <string name="config_spec_battery" translatable="false">4500mAh</string>
     <string name="config_spec_screen" translatable="false">6.67″AMOLED</string>
-    <string name="config_spec_camera_front_13mp">13MP</string>
-    <string name="config_spec_camera_front_8mp">8MP</string>
-    <string name="config_spec_camera_rear_triple">48MP+8MP+2MP</string>
-    <string name="config_spec_camera_rear_dual">48MP+2MP</string>
+    <string name="config_spec_camera_front" translatable="false">20MP</string>
+    <string name="config_spec_camera_rear_f4" translatable="false">64MP+8MP+2MP</string>
+    <string name="config_spec_camera_rear_k40s" translatable="false">48MP+8MP+2MP</string>
     <!-- App Language -->
     <string name="app_language_title">App language</string>
     <string name="app_language_system_default">System default</string>

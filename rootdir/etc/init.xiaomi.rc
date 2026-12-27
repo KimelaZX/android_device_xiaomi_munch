@@ -58,6 +58,8 @@ on boot
     # Fast charge control (vendor.lineage.health IFastCharge)
     chmod 0660 /sys/class/qcom-battery/restrict_chg
     chown system system /sys/class/qcom-battery/restrict_chg
+    chmod 0660 /sys/class/qcom-battery/restrict_cur
+    chown system system /sys/class/qcom-battery/restrict_cur
 
 # NFC
 service qti_esepowermanager_service_1_1 /vendor/bin/hw/vendor.qti.esepowermanager@1.1-service

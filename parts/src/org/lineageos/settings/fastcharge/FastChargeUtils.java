@@ -33,9 +33,8 @@ public class FastChargeUtils {
         return mChargingUtils.isBypassChargingEnabled();
     }
 
-    public void enableBypassCharge(boolean enable) {
-        mChargingUtils.setBypassChargingEnabled(enable);
-        ChargingUtils.checkService(mChargingUtils.getContext());
+    public String enableBypassCharge(boolean enable) {
+        return mChargingUtils.requestBypassCharging(enable);
     }
 
     public boolean isBypassChargeSupported() {

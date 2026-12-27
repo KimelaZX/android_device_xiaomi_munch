@@ -36,11 +36,8 @@ import org.lineageos.settings.utils.FileUtils
  *  5: getModeDefaultValue(int32 mode) -> int32
  *  6: modeReset(int32 mode) -> int32
  *
- * Supported kernel modes on FT3519T (xiaomi_touch.h):
- * - MODE_GAME_MODE (0): 0 = Off, 1 = On
- * - MODE_UP_THRESHOLD (2): 0..4 (default 2) — touch sensitivity / response
- * - MODE_TOLERANCE (3): 0..4 (default 2) — jitter tolerance / tap stability
- * - MODE_EDGE_FILTER (7): 0..3 (default 0) — edge mistouch rejection
+ * Mode numbers and ranges are those of the FT3658U driver (xiaomi_touch.h, focaltech_core.c).
+ * MODE_ACTIVE extends panel scanning; resetting MODE_GAME_MODE resets all but MODE_ORIENTATION.
  */
 object TouchFeatureClient {
 
@@ -55,21 +52,23 @@ object TouchFeatureClient {
     private const val TRANSACT_MODE_RESET = 6
 
     const val MODE_GAME_MODE = 0
+    const val MODE_ACTIVE = 1
     const val MODE_UP_THRESHOLD = 2
     const val MODE_TOLERANCE = 3
     const val MODE_EDGE_FILTER = 7
+    const val MODE_ORIENTATION = 8
 
-    const val SENSITIVITY_MIN = 0
-    const val SENSITIVITY_MAX = 4
-    const val SENSITIVITY_DEFAULT = 2
+    const val SENSITIVITY_MIN = 1
+    const val SENSITIVITY_MAX = 5
+    const val SENSITIVITY_DEFAULT = 3
 
-    const val TOLERANCE_MIN = 0
-    const val TOLERANCE_MAX = 4
-    const val TOLERANCE_DEFAULT = 2
+    const val TOLERANCE_MIN = 1
+    const val TOLERANCE_MAX = 5
+    const val TOLERANCE_DEFAULT = 3
 
     const val EDGE_FILTER_MIN = 0
     const val EDGE_FILTER_MAX = 3
-    const val EDGE_FILTER_DEFAULT = 0
+    const val EDGE_FILTER_DEFAULT = 2
 
     @Volatile
     private var cachedBinder: IHwBinder? = null

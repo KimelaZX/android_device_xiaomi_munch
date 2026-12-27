@@ -61,6 +61,25 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <intent-filter>
+                <action android:name="com.android.settings.action.IA_SETTINGS" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <meta-data
+                android:name="com.android.settings.category"
+                android:value="com.android.settings.category.ia.system" />
+            <meta-data
+                android:name="com.android.settings.icon"
+                android:resource="@drawable/ic_kernel_manager" />
+            <meta-data
+                android:name="com.android.settings.icon_tintable"
+                android:value="true" />
+            <meta-data
+                android:name="com.android.settings.order"
+                android:value="-255" />
+            <meta-data
+                android:name="com.android.settings.summary"
+                android:resource="@string/settings_entry_summary" />
         </activity-alias>
 
 
@@ -238,6 +257,32 @@
             </intent-filter>
         </service>
 
+        <activity
+            android:name=".display.SaturationActivity"
+            android:label="@string/saturation_title"
+            android:exported="false" />
+
+        <service
+            android:name=".display.SaturationTileService"
+            android:icon="@drawable/ic_saturation_tile"
+            android:label="@string/saturation_title"
+            android:exported="true"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <activity
+            android:name=".vpp.VppActivity"
+            android:label="@string/screen_enhance_engine_title"
+            android:exported="false" />
+
+        <activity
+            android:name=".vpp.VppAppsActivity"
+            android:label="@string/vpp_select_apps_title"
+            android:exported="false" />
+
         <!-- HBM -->
         <activity
             android:name=".hbm.HBMActivity"
@@ -286,6 +331,22 @@
             android:name=".touch.TouchFeatureActivity"
             android:label="@string/touch_feature_title"
             android:exported="false" />
+
+        <activity
+            android:name=".touch.AppTouchActivity"
+            android:label="@string/app_touch_title"
+            android:exported="false" />
+
+        <service
+            android:name=".touch.TouchPollingTileService"
+            android:icon="@drawable/ic_htsr"
+            android:label="@string/high_touch_polling_title"
+            android:exported="true"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
 
         <service
             android:name=".touch.TouchEdgeModeService"

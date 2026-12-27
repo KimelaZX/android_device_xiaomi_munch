@@ -16,6 +16,7 @@
 
 package org.lineageos.settings.touch
 
+import android.content.Intent
 import android.os.Bundle
 import org.lineageos.settings.ui.BaseHyperActivity
 import androidx.activity.compose.setContent
@@ -176,6 +177,20 @@ class TouchFeatureActivity : BaseHyperActivity() {
                                 .fillMaxWidth()
                                 .padding(horizontal = 16.dp),
                         )
+                        Spacer(modifier = Modifier.height(12.dp))
+                    }
+
+                    item(key = "touch_apps") {
+                        HyperCard {
+                            HyperArrowPreference(
+                                title = stringResource(R.string.app_touch_title),
+                                summary = stringResource(R.string.app_touch_summary),
+                                enabled = supported,
+                                onClick = {
+                                    context.startActivity(Intent(context, AppTouchActivity::class.java))
+                                },
+                            )
+                        }
                         Spacer(modifier = Modifier.height(12.dp))
                     }
 

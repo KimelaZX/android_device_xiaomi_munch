@@ -103,7 +103,6 @@
     <string name="value">Яркость</string>
     <string name="contrast">Контрастность</string>
     <string name="hue">Оттенок</string>
-    <string name="grayscale">Монохромный дисплей</string>
     <string name="presets_dialog_title">Выберите пресет</string>
     <string name="kcal_reset">Сброс</string>
     <string name="sysfs_node_unavailable">Не поддерживается на этом устройстве</string>

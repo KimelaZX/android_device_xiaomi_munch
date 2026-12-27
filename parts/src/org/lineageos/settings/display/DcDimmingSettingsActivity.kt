@@ -80,9 +80,7 @@ class DcDimmingSettingsActivity : BaseHyperActivity() {
                                     enabled = newValue
                                     prefs.edit().putBoolean(DcDimmingUtils.DC_DIMMING_ENABLE_KEY, newValue).apply()
                                     if (newValue) {
-                                        if (HBMUtils.isInteractive(context)) {
-                                            FileUtils.writeLine(HBMUtils.getHbmNode(), "0")
-                                        }
+                                        HBMUtils.setActive(context, false)
                                         prefs.edit().putBoolean(HBMUtils.KEY_HBM, false).apply()
                                         TileService.requestListeningState(
                                             context,

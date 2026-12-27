@@ -25,9 +25,6 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas as AndroidCanvas
 import android.graphics.drawable.BitmapDrawable
-import android.hardware.camera2.CameraAccessException
-import android.hardware.camera2.CameraCharacteristics
-import android.hardware.camera2.CameraManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -37,7 +34,6 @@ import android.view.WindowManager
 import org.lineageos.settings.ui.BaseHyperActivity
 import androidx.activity.compose.setContent
 import androidx.annotation.DrawableRes
-import androidx.annotation.StringRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -102,7 +98,6 @@ import androidx.compose.ui.unit.sp
 import java.util.Locale
 import kotlin.math.max
 import kotlin.math.min
-import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.lineageos.settings.R
@@ -288,60 +283,18 @@ private data class DeviceSpecs(
     val camera: String,
 )
 
-private data class SkuPreset(
-    @param:StringRes val cpuRes: Int,
-    @param:StringRes val batteryRes: Int = R.string.config_spec_battery,
-    @param:StringRes val screenRes: Int = R.string.config_spec_screen,
-    @param:StringRes val frontCameraRes: Int = R.string.config_spec_camera_front_13mp,
-    @param:StringRes val rearCameraRes: Int = R.string.config_spec_camera_rear_triple,
-)
-
-private fun resolveSkuPreset(): SkuPreset? {
-    val sku = listOf(
-        SystemProperties.get("ro.boot.product.hardware.sku", ""),
-        SystemProperties.get("ro.product.vendor.name", ""),
-        SystemProperties.get("ro.product.odm.name", ""),
-        SystemProperties.get("ro.product.name", ""),
-    ).firstOrNull { it.isNotBlank() }?.lowercase(Locale.ROOT) ?: ""
-
-    return when {
-        sku.startsWith("moonstone") -> SkuPreset(
-            cpuRes = R.string.about_spec_cpu_sm6375,
-        )
-        sku == "sunstone_cn" || sku == "sunstone_x" -> SkuPreset(
-            cpuRes = R.string.about_spec_cpu_sm4375,
-            frontCameraRes = R.string.config_spec_camera_front_8mp,
-            rearCameraRes = R.string.config_spec_camera_rear_dual,
-        )
-        sku.startsWith("sunstone") -> SkuPreset(
-            cpuRes = R.string.about_spec_cpu_sm4375,
-        )
-        else -> null
-    }
-}
+private fun isRedmiK40S(): Boolean =
+    SystemProperties.get("ro.product.marketname", "").contains("K40S", ignoreCase = true) ||
+        Build.MODEL.equals("22021211RC", ignoreCase = true)
 
 private fun resolveDeviceSpecs(context: Context): DeviceSpecs {
-    val preset = resolveSkuPreset()
     val device = resolveDeviceMarketName(context)
-
-    val battery = preset?.let { context.getString(it.batteryRes) }
-        ?: readBatteryCapacityMah(context)?.let { "${it}mAh" }
-        ?: context.getString(R.string.config_spec_battery)
-
-    val cpu = when {
-        preset != null -> context.getString(preset.cpuRes)
-        Build.SOC_MODEL.equals("SM4375", ignoreCase = true) ->
-            context.getString(R.string.about_spec_cpu_sm4375)
-        Build.SOC_MODEL.equals("SM6375", ignoreCase = true) ->
-            context.getString(R.string.about_spec_cpu_sm6375)
-        Build.SOC_MODEL.isNotBlank() && Build.SOC_MODEL != Build.UNKNOWN -> Build.SOC_MODEL
-        else -> context.getString(R.string.about_spec_cpu_sm6375)
-    }
-
+    val battery = context.getString(R.string.config_spec_battery)
+    val cpu = context.getString(R.string.about_spec_cpu_sm8250)
     val ram = readStandardRam(context)
     val resolution = readPhysicalResolution(context)
-    val screen = context.getString(preset?.screenRes ?: R.string.config_spec_screen)
-    val camera = resolveCameraSummary(context, preset)
+    val screen = context.getString(R.string.config_spec_screen)
+    val camera = resolveCameraSummary(context)
 
     return DeviceSpecs(
         device = device,
@@ -352,17 +305,6 @@ private fun resolveDeviceSpecs(context: Context): DeviceSpecs {
         screen = screen,
         camera = camera,
     )
-}
-
-private fun readBatteryCapacityMah(context: Context): Int? {
-    return try {
-        val cls = Class.forName("com.android.internal.os.PowerProfile")
-        val profile = cls.getConstructor(Context::class.java).newInstance(context)
-        val cap = (cls.getMethod("getBatteryCapacity").invoke(profile) as? Double)?.roundToInt()
-        cap?.takeIf { it > 0 }?.let { ((it + 50) / 100) * 100 }
-    } catch (_: ReflectiveOperationException) {
-        null
-    }
 }
 
 private fun readStandardRam(context: Context): String {
@@ -410,43 +352,17 @@ private fun readPhysicalResolution(context: Context): String {
     return "${height}\u00D7${width}"
 }
 
-private fun resolveCameraSummary(context: Context, preset: SkuPreset?): String {
-    var front = context.getString(preset?.frontCameraRes ?: R.string.config_spec_camera_front_13mp)
-    var rear = context.getString(preset?.rearCameraRes ?: R.string.config_spec_camera_rear_triple)
-
-    if (front.isBlank() || rear.isBlank()) {
-        val cm = context.getSystemService(Context.CAMERA_SERVICE) as? CameraManager
-        if (cm != null) {
-            val frontMps = mutableListOf<Int>()
-            val rearMps = mutableListOf<Int>()
-            try {
-                for (id in cm.cameraIdList) {
-                    val chars = cm.getCameraCharacteristics(id)
-                    val facing = chars.get(CameraCharacteristics.LENS_FACING)
-                    val size = chars.get(CameraCharacteristics.SENSOR_INFO_PIXEL_ARRAY_SIZE) ?: continue
-                    val mp = ((size.width.toLong() * size.height.toLong()) / 1_000_000.0).roundToInt()
-                    if (mp <= 0) continue
-                    when (facing) {
-                        CameraCharacteristics.LENS_FACING_FRONT -> frontMps.add(mp)
-                        CameraCharacteristics.LENS_FACING_BACK -> rearMps.add(mp)
-                    }
-                }
-            } catch (_: CameraAccessException) {
-            }
-            if (front.isBlank() && frontMps.isNotEmpty()) {
-                front = frontMps.joinToString("+") { "${it}MP" }
-            }
-            if (rear.isBlank() && rearMps.isNotEmpty()) {
-                rear = rearMps.joinToString("+") { "${it}MP" }
-            }
-        }
-    }
-
-    val parts = buildList {
-        if (front.isNotBlank()) add(context.getString(R.string.about_spec_camera_front, front))
-        if (rear.isNotBlank()) add(context.getString(R.string.about_spec_camera_rear, rear))
-    }
-    return parts.joinToString(" ")
+private fun resolveCameraSummary(context: Context): String {
+    val front = context.getString(R.string.config_spec_camera_front)
+    val rear = context.getString(
+        if (isRedmiK40S()) {
+            R.string.config_spec_camera_rear_k40s
+        } else {
+            R.string.config_spec_camera_rear_f4
+        },
+    )
+    return context.getString(R.string.about_spec_camera_front, front) + " " +
+        context.getString(R.string.about_spec_camera_rear, rear)
 }
 
 @Composable
@@ -735,7 +651,7 @@ private fun AboutScreen(onBack: () -> Unit) {
     var isFullScreenBackground by remember { mutableStateOf(true) }
     var showEffectDialog by remember { mutableStateOf(false) }
     var showVariantPicker by remember { mutableStateOf(false) }
-    var showMaintainerLinksDialog by remember { mutableStateOf(false) }
+    var showAuthorLinksDialog by remember { mutableStateOf(false) }
 
     val lazyListState = rememberLazyListState()
     val backdrop = rememberHyperBackdropState()
@@ -935,10 +851,16 @@ private fun AboutScreen(onBack: () -> Unit) {
                                 Column(modifier = Modifier.fillMaxWidth()) {
                                     AboutGlassCard {
                                         AboutProfileRow(
+                                            name = "KimelaZX",
+                                            username = "KimelaZX",
+                                            subtitle = stringResource(R.string.about_maintainer_title),
+                                            onClick = { openGitHubProfile(context, "KimelaZX") },
+                                        )
+                                        AboutProfileRow(
                                             name = "Rimaki",
                                             username = "Rimaki5",
-                                            subtitle = stringResource(R.string.about_maintainer_title),
-                                            onClick = { showMaintainerLinksDialog = true },
+                                            subtitle = stringResource(R.string.about_author_title),
+                                            onClick = { showAuthorLinksDialog = true },
                                         )
                                     }
 
@@ -971,6 +893,15 @@ private fun AboutScreen(onBack: () -> Unit) {
                                             onClick = {
                                                 openUrl(
                                                     context,
+                                                    "https://github.com/KimelaZX/android_device_xiaomi_munch_unified/tree/lineage-24.0-mivendor/parts",
+                                                )
+                                            },
+                                        )
+                                        AboutInfoRow(
+                                            title = stringResource(R.string.about_source_original),
+                                            onClick = {
+                                                openUrl(
+                                                    context,
                                                     "https://github.com/rimaki5/android_device_xiaomi_stone/tree/lineage-24.0/parts",
                                                 )
                                             },
@@ -980,7 +911,7 @@ private fun AboutScreen(onBack: () -> Unit) {
                                             onClick = {
                                                 openUrl(
                                                     context,
-                                                    "https://github.com/rimaki5/android_device_xiaomi_stone/tree/lineage-24.0",
+                                                    "https://github.com/KimelaZX/android_device_xiaomi_munch_unified/tree/lineage-24.0-mivendor",
                                                 )
                                             },
                                         )
@@ -989,7 +920,7 @@ private fun AboutScreen(onBack: () -> Unit) {
                                             onClick = {
                                                 openUrl(
                                                     context,
-                                                    "https://github.com/rimaki5/android_vendor_xiaomi_stone/tree/lineage-24.0",
+                                                    "https://github.com/KimelaZX/android_vendor_xiaomi_munch_unified/tree/lineage-24.0-mivendor",
                                                 )
                                             },
                                         )
@@ -998,7 +929,7 @@ private fun AboutScreen(onBack: () -> Unit) {
                                             onClick = {
                                                 openUrl(
                                                     context,
-                                                    "https://github.com/rimaki5/android_kernel_xiaomi_stone/tree/meme",
+                                                    "https://github.com/Tsaritsa-Prjkt/android_kernel_xiaomi_sm8250/tree/lineage-24.0",
                                                 )
                                             },
                                         )
@@ -1100,15 +1031,15 @@ private fun AboutScreen(onBack: () -> Unit) {
         )
     }
 
-    if (showMaintainerLinksDialog) {
+    if (showAuthorLinksDialog) {
         HyperBottomDialog(
             title = "Rimaki",
-            onDismiss = { showMaintainerLinksDialog = false },
+            onDismiss = { showAuthorLinksDialog = false },
         ) {
             HyperArrowPreference(
                 title = stringResource(R.string.about_social_github),
                 onClick = {
-                    showMaintainerLinksDialog = false
+                    showAuthorLinksDialog = false
                     openUrl(context, "https://github.com/Rimaki5")
                 },
             )
@@ -1116,7 +1047,7 @@ private fun AboutScreen(onBack: () -> Unit) {
             HyperArrowPreference(
                 title = stringResource(R.string.about_social_telegram),
                 onClick = {
-                    showMaintainerLinksDialog = false
+                    showAuthorLinksDialog = false
                     openUrl(context, "https://t.me/Rimaki5")
                 },
             )
@@ -1124,7 +1055,7 @@ private fun AboutScreen(onBack: () -> Unit) {
             HyperArrowPreference(
                 title = stringResource(R.string.about_social_coolapk),
                 onClick = {
-                    showMaintainerLinksDialog = false
+                    showAuthorLinksDialog = false
                     openUrl(context, "https://www.coolapk.com/u/41428465")
                 },
             )

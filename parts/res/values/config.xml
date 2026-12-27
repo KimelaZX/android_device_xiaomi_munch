@@ -16,7 +16,7 @@
 -->
 <resources>
     <!-- FPSInfoService FPS node file path -->
-    <string name="config_fpsInfoSysNode" translatable="false">/sys/devices/platform/soc/5e00000.qcom,mdss_mdp/drm/card0/sde-crtc-0/measured_fps</string>
+    <string name="config_fpsInfoSysNode" translatable="false">/sys/devices/platform/soc/ae00000.qcom,mdss_mdp/drm/card0/sde-crtc-0/measured_fps</string>
 
     <!-- KCAL sysfs nodes -->
     <string name="config_kcalRedSysNode" translatable="false">/sys/module/msm_drm/parameters/kcal_red</string>
@@ -31,5 +31,5 @@
     <string name="config_touchPollingSysNode" translatable="false">/sys/devices/virtual/touch/touch_dev/bump_sample_rate</string>
 
     <!-- Double tap to wake sysfs node -->
-    <string name="config_dt2wSysNode" translatable="false">/sys/devices/platform/soc/4c88000.i2c/i2c-2/2-0038/fts_gesture_mode</string>
+    <string name="config_dt2wSysNode" translatable="false">/sys/touchpanel/double_tap</string>
 </resources>

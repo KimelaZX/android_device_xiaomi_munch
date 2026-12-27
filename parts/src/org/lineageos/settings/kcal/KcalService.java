@@ -27,23 +27,17 @@ import android.os.IBinder;
 import android.os.Looper;
 import android.os.PowerManager;
 import android.os.RemoteException;
-import android.provider.Settings;
 
-import org.lineageos.settings.R;
-import org.lineageos.settings.utils.FileUtils;
 
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-public class KcalService extends Service implements KcalController {
+public class KcalService extends Service {
 
     private static final String TAG = "KcalService";
     private static final long RESTORE_DELAY_MS = 800;
 
     private IActivityTaskManager mActivityTaskManager;
     private Handler mHandler;
-    private ExecutorService mExecutor;
     private PowerManager mPowerManager;
     private final AtomicBoolean mRestoreScheduled = new AtomicBoolean(false);
 
@@ -51,7 +45,6 @@ public class KcalService extends Service implements KcalController {
     public void onCreate() {
         super.onCreate();
         mHandler = new Handler(Looper.getMainLooper());
-        mExecutor = Executors.newSingleThreadExecutor();
         mPowerManager = getSystemService(PowerManager.class);
         try {
             mActivityTaskManager = ActivityTaskManager.getService();
@@ -83,9 +76,6 @@ public class KcalService extends Service implements KcalController {
         if (mHandler != null) {
             mHandler.removeCallbacksAndMessages(null);
         }
-        if (mExecutor != null) {
-            mExecutor.shutdown();
-        }
         mRestoreScheduled.set(false);
         super.onDestroy();
     }
@@ -100,53 +90,14 @@ public class KcalService extends Service implements KcalController {
         }
         mHandler.postDelayed(() -> {
             mRestoreScheduled.set(false);
-            if (mExecutor != null && !mExecutor.isShutdown()) {
-                mExecutor.execute(this::restoreKcal);
-            }
+            restoreKcal();
         }, RESTORE_DELAY_MS);
     }
 
-    private static void setIfDifferent(String path, int value) {
-        String target = Integer.toString(value);
-        String current = FileUtils.readOneLine(path);
-        if (current != null && target.equals(current.trim())) {
-            return;
-        }
-        FileUtils.setValue(path, target);
-    }
-
     private void restoreKcal() {
-        if (mPowerManager == null || !mPowerManager.isInteractive()) {
-            return;
+        if (mPowerManager != null && mPowerManager.isInteractive()) {
+            KcalController.restore(this);
         }
-        if (Settings.Secure.getInt(getContentResolver(), PREF_SETONBOOT, 0) != 1) {
-            return;
-        }
-
-        String kcalRed = getString(R.string.config_kcalRedSysNode);
-        String kcalGreen = getString(R.string.config_kcalGreenSysNode);
-        String kcalBlue = getString(R.string.config_kcalBlueSysNode);
-        String kcalSat = getString(R.string.config_kcalSatSysNode);
-        String kcalVal = getString(R.string.config_kcalValSysNode);
-        String kcalCont = getString(R.string.config_kcalContSysNode);
-        String kcalHue = getString(R.string.config_kcalHueSysNode);
-
-        setIfDifferent(kcalRed, Settings.Secure.getInt(getContentResolver(),
-                PREF_RED, RED_DEFAULT));
-        setIfDifferent(kcalGreen, Settings.Secure.getInt(getContentResolver(),
-                PREF_GREEN, GREEN_DEFAULT));
-        setIfDifferent(kcalBlue, Settings.Secure.getInt(getContentResolver(),
-                PREF_BLUE, BLUE_DEFAULT));
-        setIfDifferent(kcalSat, Settings.Secure.getInt(getContentResolver(),
-                PREF_GRAYSCALE, 0) == 1 ? 0 :
-                        Settings.Secure.getInt(getContentResolver(),
-                                PREF_SATURATION, SATURATION_DEFAULT));
-        setIfDifferent(kcalVal, Settings.Secure.getInt(getContentResolver(),
-                PREF_VALUE, VALUE_DEFAULT));
-        setIfDifferent(kcalCont, Settings.Secure.getInt(getContentResolver(),
-                PREF_CONTRAST, CONTRAST_DEFAULT));
-        setIfDifferent(kcalHue, Settings.Secure.getInt(getContentResolver(),
-                PREF_HUE, HUE_DEFAULT));
     }
 
     private final TaskStackListener mTaskListener = new TaskStackListener() {

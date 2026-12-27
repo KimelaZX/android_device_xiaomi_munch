@@ -49,7 +49,10 @@ public class ThermalTileService extends TileService {
             int globalState = utils.getGlobalState();
             tile.setIcon(Icon.createWithResource(this, R.drawable.ic_thermal));
             tile.setLabel(getString(R.string.thermal_title));
-            if (globalState >= 0 && globalState < PROFILE_LABEL_RES.length) {
+            if (!ThermalUtils.isServiceEnabled(this)) {
+                tile.setSubtitle(getString(R.string.thermal_disabled));
+                tile.setState(Tile.STATE_INACTIVE);
+            } else if (globalState >= 0 && globalState < PROFILE_LABEL_RES.length) {
                 tile.setSubtitle(getString(PROFILE_LABEL_RES[globalState]));
                 tile.setState(Tile.STATE_ACTIVE);
             } else {

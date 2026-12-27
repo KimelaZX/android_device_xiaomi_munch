@@ -51,6 +51,8 @@ public class TilePreferencesActivity extends Activity {
                 target = new Intent(this, KcalSettingsActivity.class);
             } else if (className.contains("DcDimmingTileService")) {
                 target = new Intent(this, org.lineageos.settings.display.DcDimmingSettingsActivity.class);
+            } else if (className.contains("SaturationTileService")) {
+                target = new Intent(this, org.lineageos.settings.display.SaturationActivity.class);
             } else if (className.contains("HBMModeTileService")) {
                 target = new Intent(this, org.lineageos.settings.hbm.HBMActivity.class);
             } else if (className.contains("BypassChargeTileService")) {

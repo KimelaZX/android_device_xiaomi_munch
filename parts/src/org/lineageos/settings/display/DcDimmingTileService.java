@@ -46,7 +46,7 @@ public class DcDimmingTileService extends TileService {
     }
 
     private void disableHBM() {
-        FileUtils.writeLine(HBMUtils.getHbmNode(), "0");
+        HBMUtils.setActive(this, false);
         SharedPreferences sharedPrefs = PreferenceManager.getDefaultSharedPreferences(this);
         Editor editor = sharedPrefs.edit();
         editor.putBoolean(HBMUtils.KEY_HBM, false);

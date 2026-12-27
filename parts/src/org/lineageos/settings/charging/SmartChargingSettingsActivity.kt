@@ -20,6 +20,7 @@ import android.content.ComponentName
 import android.content.Intent
 import android.os.Bundle
 import android.service.quicksettings.TileService
+import android.widget.Toast
 import org.lineageos.settings.ui.BaseHyperActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Spacer
@@ -36,11 +37,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import org.lineageos.settings.R
 import org.lineageos.settings.fastcharge.BypassChargeTileService
+import org.lineageos.settings.ui.HyperArrowPreference
 import org.lineageos.settings.ui.HyperCard
 import org.lineageos.settings.ui.HyperDivider
 import org.lineageos.settings.ui.HyperMainSwitchCard
 import org.lineageos.settings.ui.HyperMiuixTheme
 import org.lineageos.settings.ui.HyperScaffold
+import org.lineageos.settings.ui.HyperSingleChoiceDialog
 import org.lineageos.settings.ui.HyperSliderPreference
 import org.lineageos.settings.ui.HyperSmallTitle
 import org.lineageos.settings.ui.HyperSwitchPreference
@@ -68,6 +71,16 @@ class SmartChargingSettingsActivity : BaseHyperActivity() {
                     limit = utils.chargingLimit
                     bypass = utils.isBypassChargingEnabled
                 }
+
+                val speedUtils = remember { ChargingModeUtils(context) }
+                val speedSupported = remember { ChargingModeUtils.isSupported() }
+                val speedProfiles = listOf(
+                    ChargingModeUtils.PROFILE_SLOW to stringResource(R.string.charging_mode_slow),
+                    ChargingModeUtils.PROFILE_MEDIUM to stringResource(R.string.charging_mode_medium),
+                    ChargingModeUtils.PROFILE_FAST to stringResource(R.string.charging_mode_fast),
+                )
+                var speedProfile by remember { mutableStateOf(speedUtils.profile) }
+                var showSpeedDialog by remember { mutableStateOf(false) }
 
                 HyperScaffold(
                     title = stringResource(R.string.charging_control_title),
@@ -120,17 +133,42 @@ class SmartChargingSettingsActivity : BaseHyperActivity() {
                                 checked = bypass,
                                 enabled = bypassSupported,
                                 onCheckedChange = { newBypass ->
+                                    val reason = utils.requestBypassCharging(newBypass)
+                                    if (reason != null) {
+                                        Toast.makeText(context, reason, Toast.LENGTH_SHORT).show()
+                                        return@HyperSwitchPreference
+                                    }
                                     bypass = newBypass
-                                    utils.isBypassChargingEnabled = newBypass
-                                    ChargingUtils.checkService(context)
                                     TileService.requestListeningState(
                                         context,
                                         ComponentName(context, BypassChargeTileService::class.java),
                                     )
                                 },
                             )
+                            if (speedSupported) {
+                                HyperDivider()
+                                HyperArrowPreference(
+                                    title = stringResource(R.string.charging_speed_title),
+                                    summary = stringResource(R.string.charging_speed_summary),
+                                    endText = speedProfiles.first { it.first == speedProfile }.second,
+                                    onClick = { showSpeedDialog = true },
+                                )
+                            }
                         }
                     }
+                }
+
+                if (showSpeedDialog) {
+                    HyperSingleChoiceDialog(
+                        title = stringResource(R.string.charging_speed_title),
+                        options = speedProfiles.map { it.second },
+                        selectedIndex = speedProfiles.indexOfFirst { it.first == speedProfile },
+                        onSelect = { index ->
+                            val profile = speedProfiles[index].first
+                            if (speedUtils.setProfile(profile)) speedProfile = profile
+                        },
+                        onDismiss = { showSpeedDialog = false },
+                    )
                 }
             }
         }

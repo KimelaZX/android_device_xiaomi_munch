@@ -108,7 +108,6 @@
     <string name="value">明度</string>
     <string name="contrast">对比度</string>
     <string name="hue">色相</string>
-    <string name="grayscale">灰阶显示</string>
     <string name="presets_dialog_title">选择预设</string>
     <string name="kcal_reset">重置</string>
     <string name="sysfs_node_unavailable">此设备不支持</string>
@@ -261,13 +260,7 @@
     <string name="about_spec_camera">相机</string>
     <string name="about_spec_camera_front">前置 %s</string>
     <string name="about_spec_camera_rear">后置 %s</string>
-    <string name="about_spec_cpu_sm6375">高通骁龙 695</string>
-    <string name="about_spec_cpu_sm4375">第一代骁龙 4</string>
     <string name="brand_prefix_redmi">红米</string>
-    <string name="config_spec_camera_front_13mp">1300万像素</string>
-    <string name="config_spec_camera_front_8mp">800万像素</string>
-    <string name="config_spec_camera_rear_triple">4800万+800万+200万像素</string>
-    <string name="config_spec_camera_rear_dual">4800万+200万像素</string>
     <!-- App Language -->
     <string name="app_language_title">应用语言</string>
     <string name="app_language_system_default">跟随系统</string>

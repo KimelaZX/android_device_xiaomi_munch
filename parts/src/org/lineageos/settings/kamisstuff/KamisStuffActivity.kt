@@ -66,6 +66,7 @@ import org.lineageos.settings.charging.SmartChargingSettingsActivity
 import org.lineageos.settings.dirac.DiracActivity
 import org.lineageos.settings.display.DcDimmingSettingsActivity
 import org.lineageos.settings.display.DisplayColorActivity
+import org.lineageos.settings.display.SaturationActivity
 import org.lineageos.settings.fps.FPSInfoService
 import org.lineageos.settings.fps.FPSTileService
 import org.lineageos.settings.hbm.HBMActivity
@@ -99,8 +100,8 @@ import org.lineageos.settings.ui.hyperOverScrollVertical
 import org.lineageos.settings.ui.rememberHyperBackdropState
 import org.lineageos.settings.useless.UselessActivity
 import org.lineageos.settings.utils.FeatureAvailability
-import org.lineageos.settings.utils.FileUtils
 import org.lineageos.settings.utils.LocaleHelper
+import org.lineageos.settings.vpp.VppActivity
 
 class KamisStuffActivity : BaseHyperActivity() {
 
@@ -145,7 +146,6 @@ private fun KamisStuffScreen(
     val context = LocalContext.current
     val colors = HyperTheme.colors
     val prefs = remember { PreferenceManager.getDefaultSharedPreferences(context) }
-    val touchPollingNode = stringResource(R.string.config_touchPollingSysNode)
     var showLanguageDialog by remember { mutableStateOf(false) }
     val currentLocaleTag = remember(resumeTick) { LocaleHelper.getSavedLocaleTag(context) }
 
@@ -171,24 +171,15 @@ private fun KamisStuffScreen(
         }
         if (avail.highTouchPolling) {
             htsrEnabled = withContext(Dispatchers.IO) {
-                FileUtils.readOneLine(touchPollingNode)?.trim() == "1"
+                TouchFeatureUtils.isTouchPollingEnabled(context)
             }
         }
         if (avail.dt2w) {
             dt2wEnabled = withContext(Dispatchers.IO) {
                 DT2WSwitchPreference.registerObserver(context)
-                val settingVal = DT2WSwitchPreference.readSetting(context, -1)
-                if (settingVal != -1) {
-                    val enabled = settingVal == 1
-                    if (DT2WSwitchPreference.readFromSysfs(context) != enabled) {
-                        DT2WSwitchPreference.writeToSysfs(context, enabled)
-                    }
-                    enabled
-                } else {
-                    val enabled = DT2WSwitchPreference.readFromSysfs(context)
-                    DT2WSwitchPreference.syncSettings(context, enabled)
-                    enabled
-                }
+                val enabled = DT2WSwitchPreference.isGestureEnabled(context)
+                DT2WSwitchPreference.writeToSysfs(context, enabled)
+                enabled
             }
         }
     }
@@ -232,19 +223,9 @@ private fun KamisStuffScreen(
     val onToggleHtsr: (Boolean) -> Unit = { enabled ->
         scope.launch {
             val ok = withContext(Dispatchers.IO) {
-                val written = FileUtils.writeLine(
-                    touchPollingNode,
-                    if (enabled) "1" else "0",
-                )
-                if (written && TouchFeatureUtils.isGameModeEnabled(context)) {
-                    TouchFeatureUtils.applyAll(context)
-                }
-                written
+                TouchFeatureUtils.setTouchPolling(context, enabled)
             }
-            if (ok) {
-                htsrEnabled = enabled
-                prefs.edit().putBoolean("high_touch_polling", enabled).apply()
-            }
+            if (ok) htsrEnabled = enabled
         }
     }
     val onToggleDt2w: (Boolean) -> Unit = { enabled ->
@@ -330,6 +311,20 @@ private fun KamisStuffScreen(
                                             onClick = { context.startActivity(Intent(context, DisplayColorActivity::class.java)) },
                                         )
                                     }
+                                }
+                                add {
+                                    HyperArrowPreference(
+                                        title = stringResource(R.string.saturation_title),
+                                        summary = stringResource(R.string.saturation_summary),
+                                        onClick = { context.startActivity(Intent(context, SaturationActivity::class.java)) },
+                                    )
+                                }
+                                add {
+                                    HyperArrowPreference(
+                                        title = stringResource(R.string.screen_enhance_engine_title),
+                                        summary = stringResource(R.string.screen_enhance_engine_summary),
+                                        onClick = { context.startActivity(Intent(context, VppActivity::class.java)) },
+                                    )
                                 }
                                 add {
                                     HyperArrowPreference(

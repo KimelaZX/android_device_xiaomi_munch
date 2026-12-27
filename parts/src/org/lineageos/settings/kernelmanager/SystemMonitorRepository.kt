@@ -174,14 +174,11 @@ class SystemMonitorRepository(context: Context) {
         }
 
         val clusters = readClusterMaxFreqs()
-        val littleGov = safeReadOneLine("/sys/devices/system/cpu/cpufreq/policy0/scaling_governor")
-            ?: safeReadOneLine("/sys/devices/system/cpu/cpu0/cpufreq/scaling_governor")
-        val bigGov = safeReadOneLine("/sys/devices/system/cpu/cpufreq/policy6/scaling_governor")
-        val governor = when {
-            littleGov != null && bigGov != null && littleGov != bigGov -> "$littleGov / $bigGov"
-            littleGov != null -> littleGov
-            else -> bigGov
-        }
+        val governor = clusters
+            .mapNotNull { safeReadOneLine("/sys/devices/system/cpu/cpufreq/policy${it.policyId}/scaling_governor") }
+            .distinct()
+            .joinToString(" / ")
+            .ifEmpty { safeReadOneLine("/sys/devices/system/cpu/cpu0/cpufreq/scaling_governor") }
         val load = readCpuLoadFromProcStat() ?: estimateCpuLoadFromFreqs(cores)
 
         return CpuSnapshot(
@@ -203,7 +200,11 @@ class SystemMonitorRepository(context: Context) {
                 }
             }
             ?.sorted()
-            ?: listOf(KernelManagerUtils.EFFICIENCY_CLUSTER, KernelManagerUtils.PERFORMANCE_CLUSTER)
+            ?: listOf(
+                KernelManagerUtils.EFFICIENCY_CLUSTER,
+                KernelManagerUtils.PERFORMANCE_CLUSTER,
+                KernelManagerUtils.PRIME_CLUSTER,
+            )
 
         val rawClusters = policyIds.mapNotNull { id ->
             val maxKhz = safeReadLong("/sys/devices/system/cpu/cpufreq/policy$id/scaling_max_freq")

@@ -15,9 +15,10 @@ import org.lineageos.settings.utils.FileUtils;
 public class KernelManagerUtils {
 
     public static final int EFFICIENCY_CLUSTER = 0;
-    public static final int PERFORMANCE_CLUSTER = 6;
+    public static final int PERFORMANCE_CLUSTER = 4;
+    public static final int PRIME_CLUSTER = 7;
 
-    private static final int[] POLICIES = {EFFICIENCY_CLUSTER, PERFORMANCE_CLUSTER};
+    private static final int[] POLICIES = {EFFICIENCY_CLUSTER, PERFORMANCE_CLUSTER, PRIME_CLUSTER};
     private static final String DEFAULT_GOVERNOR = "schedutil";
 
     private static final String CPU_BASE_PATH = "/sys/devices/system/cpu/cpufreq/policy";
@@ -105,14 +106,6 @@ public class KernelManagerUtils {
         if (!maxWritten) {
             FileUtils.writeLine(maxPath, maxFreq);
         }
-    }
-
-    public void setEfficiencyClusterFrequency(String minFreq, String maxFreq) {
-        setFrequencyRange(EFFICIENCY_CLUSTER, minFreq, maxFreq);
-    }
-
-    public void setPerformanceClusterFrequency(String minFreq, String maxFreq) {
-        setFrequencyRange(PERFORMANCE_CLUSTER, minFreq, maxFreq);
     }
 
     public void resetToDefaults() {

@@ -53,6 +53,12 @@ sh_binary {
     vendor: true,
 }
 
+sh_binary {
+    name: "init.xiaomiparts.sh",
+    src: "bin/init.xiaomiparts.sh",
+    vendor: true,
+}
+
 // fstab
 prebuilt_etc {
     name: "fstab.qcom",
@@ -94,6 +100,13 @@ prebuilt_etc {
 prebuilt_etc {
     name: "init.xiaomi.rc",
     src: "etc/init.xiaomi.rc",
+    sub_dir: "init/hw",
+    vendor: true,
+}
+
+prebuilt_etc {
+    name: "init.xiaomiparts.rc",
+    src: "etc/init.xiaomiparts.rc",
     sub_dir: "init/hw",
     vendor: true,
 }

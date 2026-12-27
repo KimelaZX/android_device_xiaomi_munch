@@ -114,7 +114,6 @@
     <string name="value">Brillo</string>
     <string name="contrast">Contraste</string>
     <string name="hue">Tono</string>
-    <string name="grayscale">Pantalla en escala de grises</string>
     <string name="presets_dialog_title">Seleccionar preajuste</string>
     <string name="kcal_reset">Restablecer</string>
     <string name="sysfs_node_unavailable">No compatible en este dispositivo</string>

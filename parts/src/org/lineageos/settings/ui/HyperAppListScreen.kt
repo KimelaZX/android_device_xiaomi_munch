@@ -86,6 +86,8 @@ fun HyperPerAppListScreen(
     onSelectState: (String, Int) -> Unit,
     onBack: () -> Unit,
     headerContent: (@Composable () -> Unit)? = null,
+    refreshKey: Int = 0,
+    onAppClick: ((HyperAppEntry) -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val colors = HyperTheme.colors
@@ -125,6 +127,16 @@ fun HyperPerAppListScreen(
         }
         apps = loadedApps
         stateMap = loadedStates
+    }
+
+    LaunchedEffect(refreshKey) {
+        if (apps.isNotEmpty()) {
+            stateMap = withContext(Dispatchers.IO) {
+                apps.associate {
+                    it.packageName to getStateForPackage(it.packageName).coerceIn(0, modeLabels.lastIndex)
+                }
+            }
+        }
     }
 
     val filteredApps = remember(apps, searchQuery) {
@@ -201,7 +213,7 @@ fun HyperPerAppListScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable { selectedApp = app }
+                        .clickable { if (onAppClick != null) onAppClick(app) else selectedApp = app }
                         .padding(horizontal = 16.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {

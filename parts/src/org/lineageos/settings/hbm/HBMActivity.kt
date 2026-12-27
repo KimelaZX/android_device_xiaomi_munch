@@ -18,7 +18,6 @@ package org.lineageos.settings.hbm
 
 import android.content.ComponentName
 import android.os.Bundle
-import android.provider.Settings
 import android.service.quicksettings.TileService
 import org.lineageos.settings.ui.BaseHyperActivity
 import androidx.activity.compose.setContent
@@ -49,7 +48,6 @@ import org.lineageos.settings.ui.HyperScaffold
 import org.lineageos.settings.ui.HyperSliderPreference
 import org.lineageos.settings.ui.HyperSmallTitle
 import org.lineageos.settings.ui.HyperSwitchPreference
-import org.lineageos.settings.utils.FileUtils
 
 class HBMActivity : BaseHyperActivity() {
 
@@ -66,21 +64,15 @@ class HBMActivity : BaseHyperActivity() {
                 var dcDimmingEnabled by remember { mutableStateOf(false) }
                 var hbmEnabled by remember { mutableStateOf(false) }
                 var autoHbmEnabled by remember { mutableStateOf(false) }
-                var threshold by remember { mutableIntStateOf(20000) }
+                var threshold by remember { mutableIntStateOf(HBMUtils.DEFAULT_THRESHOLD_LUX) }
                 var disableDelay by remember { mutableIntStateOf(1) }
 
                 LaunchedEffect(resumeTick) {
                     dcDimmingEnabled = prefs.getBoolean(DcDimmingUtils.DC_DIMMING_ENABLE_KEY, false)
-                    val actualHbm = withContext(Dispatchers.IO) {
-                        HBMUtils.isInteractive(context) &&
-                            FileUtils.getFileValueAsBoolean(HBMUtils.getHbmNode(), false)
-                    }
-                    if (prefs.getBoolean(HBMUtils.KEY_HBM, false) != actualHbm) {
-                        prefs.edit().putBoolean(HBMUtils.KEY_HBM, actualHbm).apply()
-                    }
-                    hbmEnabled = actualHbm && !dcDimmingEnabled
+                    hbmEnabled = HBMUtils.isActive(context) && !dcDimmingEnabled
                     autoHbmEnabled = prefs.getBoolean(HBMUtils.KEY_AUTO_HBM, false)
-                    threshold = prefs.getString(HBMUtils.KEY_AUTO_HBM_THRESHOLD, "20000")?.toIntOrNull() ?: 20000
+                    threshold = prefs.getString(HBMUtils.KEY_AUTO_HBM_THRESHOLD, null)?.toIntOrNull()
+                        ?: HBMUtils.DEFAULT_THRESHOLD_LUX
                     disableDelay = prefs.getString(HBMUtils.KEY_HBM_DISABLE_TIME, "1")?.toIntOrNull() ?: 1
                 }
 
@@ -101,23 +93,10 @@ class HBMActivity : BaseHyperActivity() {
                                     }
                                     scope.launch {
                                         val written = withContext(Dispatchers.IO) {
-                                            if (!HBMUtils.isInteractive(context)) return@withContext false
-                                            val node = HBMUtils.getHbmNode()
-                                            val ok = FileUtils.writeLine(node, if (newValue) "1" else "0")
-                                            if (ok && newValue) {
-                                                FileUtils.writeLine(HBMUtils.BACKLIGHT_NODE, "2047")
-                                            }
-                                            ok
+                                            HBMUtils.setActive(context, newValue)
                                         }
                                         if (written) {
                                             hbmEnabled = newValue
-                                            if (newValue) {
-                                                Settings.System.putInt(
-                                                    context.contentResolver,
-                                                    Settings.System.SCREEN_BRIGHTNESS,
-                                                    255,
-                                                )
-                                            }
                                             prefs.edit().putBoolean(HBMUtils.KEY_HBM, newValue).apply()
                                             TileService.requestListeningState(
                                                 context,

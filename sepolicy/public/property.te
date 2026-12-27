@@ -3,3 +3,5 @@ system_public_prop(settingslib_prop)
 
 # VPP
 system_public_prop(vpp_prop)
+
+system_public_prop(system_kernel_prop)

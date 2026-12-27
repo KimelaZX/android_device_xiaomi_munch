@@ -19,6 +19,7 @@ package org.lineageos.settings.fastcharge;
 import android.graphics.drawable.Icon;
 import android.service.quicksettings.Tile;
 import android.service.quicksettings.TileService;
+import android.widget.Toast;
 
 import org.lineageos.settings.R;
 
@@ -61,7 +62,11 @@ public class BypassChargeTileService extends TileService {
         Tile tile = getQsTile();
         if (tile != null) {
             boolean enabled = utils.isBypassChargeEnabled();
-            utils.enableBypassCharge(!enabled);
+            String reason = utils.enableBypassCharge(!enabled);
+            if (reason != null) {
+                Toast.makeText(this, reason, Toast.LENGTH_SHORT).show();
+                return;
+            }
             tile.setState(!enabled ? Tile.STATE_ACTIVE : Tile.STATE_INACTIVE);
             tile.updateTile();
         }

@@ -37,6 +37,7 @@ public class ThermalService extends Service {
     private volatile boolean mScreenOn = true;
     private volatile String mCurrentApp = "";
     private final Object mLock = new Object();
+    private boolean mDestroyed = false;
     private ThermalUtils mThermalUtils;
 
     private IActivityTaskManager mActivityTaskManager;
@@ -96,6 +97,10 @@ public class ThermalService extends Service {
         } catch (RemoteException ignored) {
         }
         unregisterReceiver(mIntentReceiver);
+        synchronized (mLock) {
+            mDestroyed = true;
+            mThermalUtils.setDefaultThermalProfile();
+        }
         super.onDestroy();
     }
 
@@ -108,6 +113,10 @@ public class ThermalService extends Service {
 
     private void setThermalProfile() {
         synchronized (mLock) {
+            // A late task callback must not bring a profile back.
+            if (mDestroyed) {
+                return;
+            }
             if (mScreenOn) {
                 mThermalUtils.setThermalProfile(mCurrentApp);
             } else {

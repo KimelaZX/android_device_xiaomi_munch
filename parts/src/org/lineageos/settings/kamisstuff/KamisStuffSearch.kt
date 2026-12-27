@@ -8,6 +8,7 @@ import org.lineageos.settings.charging.SmartChargingSettingsActivity
 import org.lineageos.settings.dirac.DiracActivity
 import org.lineageos.settings.display.DcDimmingSettingsActivity
 import org.lineageos.settings.display.DisplayColorActivity
+import org.lineageos.settings.display.SaturationActivity
 import org.lineageos.settings.hbm.HBMActivity
 import org.lineageos.settings.kcal.KcalSettingsActivity
 import org.lineageos.settings.kernelmanager.CpuSettingsActivity
@@ -19,10 +20,12 @@ import org.lineageos.settings.resolution.ResolutionActivity
 import org.lineageos.settings.resolution.SystemResolutionActivity
 import org.lineageos.settings.speaker.ClearSpeakerActivity
 import org.lineageos.settings.thermal.ThermalActivity
+import org.lineageos.settings.touch.AppTouchActivity
 import org.lineageos.settings.touch.TouchFeatureActivity
 import org.lineageos.settings.useless.UselessActivity
 import org.lineageos.settings.utils.FeatureAvailability
 import org.lineageos.settings.utils.LocaleHelper
+import org.lineageos.settings.vpp.VppActivity
 
 sealed class SearchAction {
     data class OpenActivity(val activityClass: Class<*>) : SearchAction()
@@ -87,16 +90,6 @@ fun buildSearchCatalog(
         )
         add(
             SearchEntry(
-                id = "kcal_grayscale",
-                title = context.getString(R.string.grayscale),
-                summary = kcalTitle,
-                category = displayCat,
-                keywords = listOf("grayscale", "monochrome", "black and white", "kcal", "color"),
-                action = SearchAction.OpenActivity(KcalSettingsActivity::class.java),
-            ),
-        )
-        add(
-            SearchEntry(
                 id = "kcal_presets",
                 title = context.getString(R.string.kcal_presets),
                 summary = kcalTitle,
@@ -129,6 +122,28 @@ fun buildSearchCatalog(
             ),
         )
     }
+
+    add(
+        SearchEntry(
+            id = "saturation",
+            title = context.getString(R.string.saturation_title),
+            summary = context.getString(R.string.saturation_summary),
+            category = displayCat,
+            keywords = listOf("saturation", "color", "vivid", "gray", "grayscale"),
+            action = SearchAction.OpenActivity(SaturationActivity::class.java),
+        ),
+    )
+
+    add(
+        SearchEntry(
+            id = "picture_engine",
+            title = context.getString(R.string.screen_enhance_engine_title),
+            summary = context.getString(R.string.screen_enhance_engine_summary),
+            category = displayCat,
+            keywords = listOf("video", "hdr", "sdr", "memc", "motion", "vpp", "smooth", "enhance"),
+            action = SearchAction.OpenActivity(VppActivity::class.java),
+        ),
+    )
 
     add(
         SearchEntry(
@@ -196,6 +211,16 @@ fun buildSearchCatalog(
                 category = displayCat,
                 keywords = listOf("touch", "sensitivity", "swipe", "tap", "response"),
                 action = SearchAction.OpenActivity(TouchFeatureActivity::class.java),
+            ),
+        )
+        add(
+            SearchEntry(
+                id = "touch_per_app",
+                title = context.getString(R.string.app_touch_title),
+                summary = context.getString(R.string.app_touch_summary),
+                category = displayCat,
+                keywords = listOf("touch", "game", "gaming", "per-app", "sensitivity", "stability", "edge"),
+                action = SearchAction.OpenActivity(AppTouchActivity::class.java),
             ),
         )
         add(
@@ -345,6 +370,16 @@ fun buildSearchCatalog(
                 summary = context.getString(R.string.fastcharge_bypass_summary),
                 category = systemCat,
                 keywords = listOf("bypass", "charging", "direct", "charger", "battery", "gaming", "wear"),
+                action = SearchAction.OpenActivity(SmartChargingSettingsActivity::class.java),
+            ),
+        )
+        add(
+            SearchEntry(
+                id = "charging_speed",
+                title = context.getString(R.string.charging_speed_title),
+                summary = context.getString(R.string.charging_speed_summary),
+                category = systemCat,
+                keywords = listOf("charging", "speed", "slow", "fast", "watt", "current", "heat", "battery"),
                 action = SearchAction.OpenActivity(SmartChargingSettingsActivity::class.java),
             ),
         )

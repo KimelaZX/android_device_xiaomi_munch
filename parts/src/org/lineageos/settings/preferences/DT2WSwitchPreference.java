@@ -41,8 +41,7 @@ import java.io.IOException;
 public class DT2WSwitchPreference extends SwitchPreference {
 
     private static final String TAG = "DT2WSwitchPreference";
-    public static final String FTS_GESTURE_NODE =
-            "/sys/devices/platform/soc/4c88000.i2c/i2c-2/2-0038/fts_gesture_mode";
+    public static final String DOUBLE_TAP_NODE = "/sys/touchpanel/double_tap";
     public static final String SETTING_OPLUS_GESTURE =
             "oplus_customize_gesture_double_touch";
     public static final String SETTING_HYPEROS_GESTURE =
@@ -79,11 +78,11 @@ public class DT2WSwitchPreference extends SwitchPreference {
                 return node;
             }
         }
-        return FTS_GESTURE_NODE;
+        return DOUBLE_TAP_NODE;
     }
 
     public static boolean isSupported() {
-        return FileUtils.fileExists(FTS_GESTURE_NODE);
+        return FileUtils.fileExists(DOUBLE_TAP_NODE);
     }
 
     public static boolean isSupported(Context context) {
@@ -92,7 +91,7 @@ public class DT2WSwitchPreference extends SwitchPreference {
     }
 
     public static boolean readFromSysfs() {
-        return readFromSysfsNode(FTS_GESTURE_NODE);
+        return readFromSysfsNode(DOUBLE_TAP_NODE);
     }
 
     public static boolean readFromSysfs(Context context) {
@@ -120,7 +119,7 @@ public class DT2WSwitchPreference extends SwitchPreference {
     }
 
     public static void writeToSysfs(boolean enabled) {
-        writeToSysfsNode(FTS_GESTURE_NODE, enabled);
+        writeToSysfsNode(DOUBLE_TAP_NODE, enabled);
     }
 
     public static void writeToSysfs(Context context, boolean enabled) {
@@ -162,6 +161,12 @@ public class DT2WSwitchPreference extends SwitchPreference {
                 : Settings.Secure.getInt(context.getContentResolver(), key, defaultValue);
     }
 
+    /** The touch driver of munch never updates the value the node returns, so the setting wins. */
+    public static boolean isGestureEnabled(Context context) {
+        int value = readSetting(context, -1);
+        return value != -1 ? value == 1 : readFromSysfs(context);
+    }
+
     public static void syncSettings(Context context, boolean enabled) {
         int intValue = enabled ? 1 : 0;
         if (usesSystemSettings()) {
@@ -190,10 +195,7 @@ public class DT2WSwitchPreference extends SwitchPreference {
                 if (val == -1) {
                     return;
                 }
-                boolean enabled = (val == 1);
-                if (readFromSysfs(appContext) != enabled) {
-                    writeToSysfs(appContext, enabled);
-                }
+                writeToSysfs(appContext, val == 1);
                 try {
                     TileService.requestListeningState(appContext,
                             new ComponentName(appContext, DT2WTileService.class));
@@ -206,21 +208,8 @@ public class DT2WSwitchPreference extends SwitchPreference {
     }
 
     public void updateState() {
-        int value = readSetting(getContext(), -1);
-
-        boolean enabled;
-        if (value != -1) {
-            enabled = (value == 1);
-            // Ensure sysfs matches secure setting
-            if (readFromSysfs(getContext()) != enabled) {
-                writeToSysfs(getContext(), enabled);
-            }
-        } else {
-            // Read from sysfs node ("Gesture Mode:On" / "Gesture Mode:Off")
-            enabled = readFromSysfs(getContext());
-            syncSettings(getContext(), enabled);
-        }
-
+        boolean enabled = isGestureEnabled(getContext());
+        writeToSysfs(getContext(), enabled);
         setChecked(enabled);
     }
 

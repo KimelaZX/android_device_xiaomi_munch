@@ -84,7 +84,7 @@ object FeatureAvailability {
             Feature.TOUCH_FEATURE -> TouchFeatureClient.isAvailable
             Feature.DT2W -> DT2WSwitchPreference.isSupported(context)
             Feature.DC_DIMMING -> FileUtils.fileExists(DcDimmingUtils.DC_DIMMING_NODE)
-            Feature.HBM -> FileUtils.fileExists(HBMUtils.getHbmNode())
+            Feature.HBM -> HBMUtils.isSupported()
             Feature.DIRAC -> try {
                 DiracUtils.getInstance(context)
                 true

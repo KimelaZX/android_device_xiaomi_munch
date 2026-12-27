@@ -27,21 +27,15 @@ import android.os.IBinder
 import android.os.Looper
 import android.util.Log
 import android.view.Display
-import android.view.Surface
-import org.lineageos.settings.utils.FileUtils
 
 /**
- * Mirrors Xiaomi's `sys.tp.grip_enable` -> `fts_edge_mode` (reg 0x8C) behavior on AOSP.
- *
- * Updates FT3519T `fts_edge_mode` whenever display rotation changes:
- * - ROTATION_0 / ROTATION_180 -> 0 (portrait / off)
- * - ROTATION_90               -> 1 (landscape, USB port right)
- * - ROTATION_270              -> 2 (landscape, USB port left)
+ * The panel ignores touches along the edges that the hands hold, which differ in landscape.
+ * MODE_ORIENTATION takes the values of Surface.ROTATION_*.
  */
 class TouchEdgeModeService : Service() {
 
     private var displayManager: DisplayManager? = null
-    private var lastEdgeMode = -1
+    private var lastOrientation = -1
     private var screenReceiverRegistered = false
 
     private val displayListener = object : DisplayManager.DisplayListener {
@@ -49,7 +43,7 @@ class TouchEdgeModeService : Service() {
         override fun onDisplayRemoved(displayId: Int) = Unit
         override fun onDisplayChanged(displayId: Int) {
             if (displayId == Display.DEFAULT_DISPLAY) {
-                updateEdgeMode(force = false)
+                updateOrientation(force = false)
             }
         }
     }
@@ -57,15 +51,15 @@ class TouchEdgeModeService : Service() {
     private val screenReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             if (Intent.ACTION_SCREEN_ON == intent.action) {
-                updateEdgeMode(force = true)
+                updateOrientation(force = true)
             }
         }
     }
 
     override fun onCreate() {
         super.onCreate()
-        if (!FileUtils.isFileWritable(EDGE_MODE_NODE)) {
-            Log.w(TAG, "$EDGE_MODE_NODE is not writable, stopping service")
+        if (!TouchFeatureClient.isAvailable) {
+            Log.w(TAG, "ITouchFeature is not available, stopping service")
             stopSelf()
             return
         }
@@ -77,7 +71,7 @@ class TouchEdgeModeService : Service() {
         registerReceiver(screenReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
         screenReceiverRegistered = true
 
-        updateEdgeMode(force = true)
+        updateOrientation(force = true)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int = START_STICKY
@@ -93,35 +87,20 @@ class TouchEdgeModeService : Service() {
         super.onDestroy()
     }
 
-    private fun updateEdgeMode(force: Boolean) {
+    private fun updateOrientation(force: Boolean) {
         val display = displayManager?.getDisplay(Display.DEFAULT_DISPLAY) ?: return
-        val newMode = when (display.rotation) {
-            Surface.ROTATION_90 -> 1
-            Surface.ROTATION_270 -> 2
-            else -> 0
-        }
-
-        if (!force && newMode == lastEdgeMode) return
-
-        // FT3519T focaltech_ex_mode.c only accepts 1 or 2 when ts_data->edge_mode == 0,
-        // so reset to 0 first when switching directly between landscape orientations (1 <-> 2).
-        if (newMode != 0 && lastEdgeMode != 0) {
-            FileUtils.writeLine(EDGE_MODE_NODE, "0")
-        }
-
-        if (FileUtils.writeLine(EDGE_MODE_NODE, newMode.toString())) {
-            lastEdgeMode = newMode
+        val orientation = display.rotation
+        if (!force && orientation == lastOrientation) return
+        if (TouchFeatureClient.setModeValue(TouchFeatureClient.MODE_ORIENTATION, orientation)) {
+            lastOrientation = orientation
         }
     }
 
     companion object {
         private const val TAG = "TouchEdgeModeService"
-        const val EDGE_MODE_NODE =
-            "/sys/devices/platform/soc/4c88000.i2c/i2c-2/2-0038/fts_edge_mode"
-
         @JvmStatic
         fun startService(context: Context) {
-            if (FileUtils.isFileWritable(EDGE_MODE_NODE)) {
+            if (TouchFeatureClient.isAvailable) {
                 context.startService(Intent(context, TouchEdgeModeService::class.java))
             }
         }

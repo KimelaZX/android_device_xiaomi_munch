@@ -17,3 +17,5 @@ settingsdebug.instant.packages u:object_r:settingslib_prop:s0
 debug.media.vpp.          u:object_r:vpp_prop:s0
 debug.media.video.frc     u:object_r:vpp_prop:s0
 debug.media.video.vpp     u:object_r:vpp_prop:s0
+
+persist.sys.kernel.       u:object_r:system_kernel_prop:s0

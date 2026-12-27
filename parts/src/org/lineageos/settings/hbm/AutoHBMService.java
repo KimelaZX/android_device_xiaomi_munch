@@ -32,11 +32,9 @@ import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
 import android.os.PowerManager;
-import android.provider.Settings;
 import androidx.preference.PreferenceManager;
 
 import org.lineageos.settings.display.DcDimmingTileService;
-import org.lineageos.settings.utils.FileUtils;
 
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -46,9 +44,8 @@ public class AutoHBMService extends Service {
 
     private volatile boolean mAutoHBMActive = false;
     private volatile float mCurrentLux = 0f;
-    private volatile float mLuxThreshold = 20000f;
+    private volatile float mLuxThreshold = HBMUtils.DEFAULT_THRESHOLD_LUX;
     private volatile long mTimeToDisableHbm = 1L;
-    private volatile int mSavedBrightness = -1;
     private boolean mDisableScheduled = false;
     private boolean mSensorRegistered = false;
     private ExecutorService mExecutorService;
@@ -71,10 +68,10 @@ public class AutoHBMService extends Service {
 
     private float readLuxThreshold() {
         try {
-            return Float.parseFloat(
-                    mSharedPrefs.getString(HBMUtils.KEY_AUTO_HBM_THRESHOLD, "20000"));
+            return Float.parseFloat(mSharedPrefs.getString(HBMUtils.KEY_AUTO_HBM_THRESHOLD,
+                    String.valueOf(HBMUtils.DEFAULT_THRESHOLD_LUX)));
         } catch (NumberFormatException e) {
-            return 20000f;
+            return HBMUtils.DEFAULT_THRESHOLD_LUX;
         }
     }
 
@@ -92,7 +89,7 @@ public class AutoHBMService extends Service {
         if (mAutoHBMActive && mCurrentLux < mLuxThreshold) {
             mAutoHBMActive = false;
             if (!mSharedPrefs.getBoolean(HBMUtils.KEY_HBM, false)) {
-                submit(() -> enableHBM(false));
+                submit(() -> HBMUtils.setActive(this, false));
             }
         }
     };
@@ -126,45 +123,10 @@ public class AutoHBMService extends Service {
             mAutoHBMActive = false;
             // Do NOT write to HBM sysfs while screen is off/suspending — writing to
             // DRM/DSI panel nodes during suspend can wedge the display until reboot.
-            if (allowSysfsDisable && HBMUtils.isInteractive(this)
-                    && !mSharedPrefs.getBoolean(HBMUtils.KEY_HBM, false)
-                    && isCurrentlyEnabled()) {
-                enableHBM(false);
+            if (allowSysfsDisable && !mSharedPrefs.getBoolean(HBMUtils.KEY_HBM, false)) {
+                HBMUtils.setActive(this, false);
             }
         });
-    }
-
-    private void enableHBM(boolean enable) {
-        PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
-        if (pm == null || !pm.isInteractive()) {
-            return;
-        }
-        String node = HBMUtils.getHbmNode();
-        if (!FileUtils.isFileWritable(node)) {
-            return;
-        }
-        if (enable) {
-            if (mSavedBrightness < 0) {
-                mSavedBrightness = Settings.System.getInt(
-                        getContentResolver(), Settings.System.SCREEN_BRIGHTNESS, -1);
-            }
-            FileUtils.writeLine(node, "1");
-            if (FileUtils.isFileWritable(HBMUtils.BACKLIGHT_NODE)) {
-                FileUtils.writeLine(HBMUtils.BACKLIGHT_NODE, "2047");
-            }
-            Settings.System.putInt(getContentResolver(), Settings.System.SCREEN_BRIGHTNESS, 255);
-        } else {
-            FileUtils.writeLine(node, "0");
-            if (mSavedBrightness >= 0) {
-                Settings.System.putInt(
-                        getContentResolver(), Settings.System.SCREEN_BRIGHTNESS, mSavedBrightness);
-                mSavedBrightness = -1;
-            }
-        }
-    }
-
-    private boolean isCurrentlyEnabled() {
-        return FileUtils.getFileValueAsBoolean(HBMUtils.getHbmNode(), false);
     }
 
     private SensorEventListener mSensorEventListener = new SensorEventListener() {
@@ -186,11 +148,7 @@ public class AutoHBMService extends Service {
                 }
                 if (!mAutoHBMActive && !keyguardShowing && !dcDimmingEnabled && !manualHbmEnabled) {
                     mAutoHBMActive = true;
-                    submit(() -> {
-                        if (HBMUtils.isInteractive(AutoHBMService.this) && !isCurrentlyEnabled()) {
-                            enableHBM(true);
-                        }
-                    });
+                    submit(() -> HBMUtils.setActive(AutoHBMService.this, true));
                 }
             } else if (lux < luxThreshold) {
                 if (mAutoHBMActive && !mDisableScheduled) {

@@ -17,6 +17,8 @@
 package org.lineageos.settings.kernelmanager
 
 import android.content.Context
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemProperties
 import androidx.compose.runtime.Immutable
 import androidx.preference.PreferenceManager
@@ -108,12 +110,11 @@ object KernelTuningUtils {
     private const val PREF_IO_APPLY_ON_BOOT = "km_io_apply_on_boot"
     private const val PREF_VM_APPLY_ON_BOOT = "km_vm_apply_on_boot"
     private const val PREF_TCP_APPLY_ON_BOOT = "km_tcp_apply_on_boot"
-    private const val PREF_CPU_EFF_GOV = "km_cpu_eff_governor"
-    private const val PREF_CPU_PERF_GOV = "km_cpu_perf_governor"
-    private const val PREF_CPU_EFF_MIN = "km_cpu_eff_min"
-    private const val PREF_CPU_EFF_MAX = "km_cpu_eff_max"
-    private const val PREF_CPU_PERF_MIN = "km_cpu_perf_min"
-    private const val PREF_CPU_PERF_MAX = "km_cpu_perf_max"
+    private val CPU_CLUSTER_PREFS = mapOf(
+        KernelManagerUtils.EFFICIENCY_CLUSTER to "km_cpu_eff",
+        KernelManagerUtils.PERFORMANCE_CLUSTER to "km_cpu_perf",
+        KernelManagerUtils.PRIME_CLUSTER to "km_cpu_prime",
+    )
     private const val PREF_GPU_GOV = "km_gpu_governor"
     private const val PREF_GPU_MIN = "km_gpu_min_freq"
     private const val PREF_GPU_MAX = "km_gpu_max_freq"
@@ -132,6 +133,11 @@ object KernelTuningUtils {
     private const val PROP_ZRAM_ALGO = "${PROP_PREFIX}zram_algo"
     private const val PROP_ZRAM_APPLY = "${PROP_PREFIX}zram_apply"
     private const val PROP_TCP_CONGESTION = "${PROP_PREFIX}tcp_congestion_control"
+
+    private const val PROP_POST_BOOT_SERVICE = "init.svc.qcom-post-boot"
+    private const val POST_BOOT_TIMEOUT_S = 120
+
+    private val handler = Handler(Looper.getMainLooper())
 
     private val WHITESPACE_REGEX = Regex("\\s+")
     val READ_AHEAD_OPTIONS = listOf(128, 256, 512, 1024, 2048)
@@ -413,32 +419,27 @@ object KernelTuningUtils {
 
     fun saveCpuSettings(
         context: Context,
-        effGovernor: String,
-        perfGovernor: String,
-        effMin: String,
-        effMax: String,
-        perfMin: String,
-        perfMax: String,
+        cluster: Int,
+        governor: String,
+        minFreq: String,
+        maxFreq: String,
     ) {
+        val prefix = CPU_CLUSTER_PREFS[cluster] ?: return
         PreferenceManager.getDefaultSharedPreferences(context).edit()
-            .putString(PREF_CPU_EFF_GOV, effGovernor)
-            .putString(PREF_CPU_PERF_GOV, perfGovernor)
-            .putString(PREF_CPU_EFF_MIN, effMin)
-            .putString(PREF_CPU_EFF_MAX, effMax)
-            .putString(PREF_CPU_PERF_MIN, perfMin)
-            .putString(PREF_CPU_PERF_MAX, perfMax)
+            .putString("${prefix}_governor", governor)
+            .putString("${prefix}_min", minFreq)
+            .putString("${prefix}_max", maxFreq)
             .apply()
     }
 
     fun clearCpuSettings(context: Context) {
-        PreferenceManager.getDefaultSharedPreferences(context).edit()
-            .remove(PREF_CPU_EFF_GOV)
-            .remove(PREF_CPU_PERF_GOV)
-            .remove(PREF_CPU_EFF_MIN)
-            .remove(PREF_CPU_EFF_MAX)
-            .remove(PREF_CPU_PERF_MIN)
-            .remove(PREF_CPU_PERF_MAX)
-            .apply()
+        val editor = PreferenceManager.getDefaultSharedPreferences(context).edit()
+        for (prefix in CPU_CLUSTER_PREFS.values) {
+            editor.remove("${prefix}_governor")
+            editor.remove("${prefix}_min")
+            editor.remove("${prefix}_max")
+        }
+        editor.apply()
     }
 
     fun saveGpuSettings(context: Context, governor: String, minFreq: String, maxFreq: String) {
@@ -499,24 +500,39 @@ object KernelTuningUtils {
     @JvmStatic
     fun restoreOnBoot(context: Context) {
         val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+        val inUse = listOf(
+            PREF_CPU_APPLY_ON_BOOT,
+            PREF_GPU_APPLY_ON_BOOT,
+            PREF_IO_APPLY_ON_BOOT,
+            PREF_VM_APPLY_ON_BOOT,
+            PREF_TCP_APPLY_ON_BOOT,
+        ).any { prefs.getBoolean(it, false) }
+        if (inUse) restoreAfterPostBoot(context.applicationContext, POST_BOOT_TIMEOUT_S)
+    }
+
+    // munch's boot script overwrites governors, swappiness and zRAM after boot, so wait for it.
+    private fun restoreAfterPostBoot(context: Context, secondsLeft: Int) {
+        if (secondsLeft == 0 || SystemProperties.get(PROP_POST_BOOT_SERVICE) == "stopped") {
+            restore(context)
+        } else {
+            handler.postDelayed({ restoreAfterPostBoot(context, secondsLeft - 1) }, 1000L)
+        }
+    }
+
+    private fun restore(context: Context) {
+        val prefs = PreferenceManager.getDefaultSharedPreferences(context)
 
         if (prefs.getBoolean(PREF_CPU_APPLY_ON_BOOT, false)) {
             val cpuUtils = KernelManagerUtils()
-            prefs.getString(PREF_CPU_EFF_GOV, null)?.takeIf { it.isNotEmpty() }?.let {
-                cpuUtils.setGovernor(KernelManagerUtils.EFFICIENCY_CLUSTER, it)
-            }
-            prefs.getString(PREF_CPU_PERF_GOV, null)?.takeIf { it.isNotEmpty() }?.let {
-                cpuUtils.setGovernor(KernelManagerUtils.PERFORMANCE_CLUSTER, it)
-            }
-            val effMin = prefs.getString(PREF_CPU_EFF_MIN, null)
-            val effMax = prefs.getString(PREF_CPU_EFF_MAX, null)
-            if (!effMin.isNullOrEmpty() && !effMax.isNullOrEmpty()) {
-                cpuUtils.setEfficiencyClusterFrequency(effMin, effMax)
-            }
-            val perfMin = prefs.getString(PREF_CPU_PERF_MIN, null)
-            val perfMax = prefs.getString(PREF_CPU_PERF_MAX, null)
-            if (!perfMin.isNullOrEmpty() && !perfMax.isNullOrEmpty()) {
-                cpuUtils.setPerformanceClusterFrequency(perfMin, perfMax)
+            for ((cluster, prefix) in CPU_CLUSTER_PREFS) {
+                prefs.getString("${prefix}_governor", null)?.takeIf { it.isNotEmpty() }?.let {
+                    cpuUtils.setGovernor(cluster, it)
+                }
+                val minFreq = prefs.getString("${prefix}_min", null)
+                val maxFreq = prefs.getString("${prefix}_max", null)
+                if (!minFreq.isNullOrEmpty() && !maxFreq.isNullOrEmpty()) {
+                    cpuUtils.setFrequencyRange(cluster, minFreq, maxFreq)
+                }
             }
         }
 

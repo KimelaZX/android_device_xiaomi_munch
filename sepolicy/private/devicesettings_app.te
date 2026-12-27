@@ -2,12 +2,15 @@ app_domain(devicesettings_app)
 
 # Access standard system services
 allow devicesettings_app app_api_service:service_manager find;
+allow devicesettings_app activity_task_service:service_manager find;
 allow devicesettings_app audioserver_service:service_manager find;
 allow devicesettings_app cameraserver_service:service_manager find;
 allow devicesettings_app drmserver_service:service_manager find;
+allow devicesettings_app gpu_service:service_manager find;
 allow devicesettings_app mediaextractor_service:service_manager find;
 allow devicesettings_app mediametrics_service:service_manager find;
 allow devicesettings_app mediaserver_service:service_manager find;
+allow devicesettings_app surfaceflinger_service:service_manager find;
 
 # Allow reading and writing shared prefs
 allow devicesettings_app system_app_data_file:dir create_dir_perms;
@@ -27,3 +30,26 @@ get_prop(devicesettings_app, settingslib_prop)
 
 # Allow XiaomiParts to set VPP properties
 set_prop(devicesettings_app, vpp_prop)
+
+net_domain(devicesettings_app)
+
+set_prop(devicesettings_app, system_kernel_prop)
+get_prop(devicesettings_app, init_service_status_private_prop)
+allow devicesettings_app {
+    proc_dirty
+    proc_extra_free_kbytes
+    proc_loadavg
+    proc_max_map_count
+    proc_net
+    proc_overcommit_memory
+    proc_page_cluster
+    proc_stat
+    proc_swaps
+    proc_version
+    proc_watermark_boost_factor
+    proc_watermark_scale_factor
+}:file r_file_perms;
+allow devicesettings_app sysfs_devices_system_cpu:dir r_dir_perms;
+allow devicesettings_app sysfs_devices_system_cpu:file rw_file_perms;
+r_dir_file(devicesettings_app, sysfs_block)
+r_dir_file(devicesettings_app, sysfs_zram)

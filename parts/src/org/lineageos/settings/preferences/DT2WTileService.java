@@ -33,7 +33,7 @@ public class DT2WTileService extends TileService {
             if (!DT2WSwitchPreference.isSupported(this)) {
                 tile.setState(Tile.STATE_UNAVAILABLE);
             } else {
-                boolean enabled = DT2WSwitchPreference.readFromSysfs(this);
+                boolean enabled = DT2WSwitchPreference.isGestureEnabled(this);
                 tile.setState(enabled ? Tile.STATE_ACTIVE : Tile.STATE_INACTIVE);
             }
             tile.updateTile();
@@ -47,7 +47,7 @@ public class DT2WTileService extends TileService {
             updateTile();
             return;
         }
-        boolean currentState = DT2WSwitchPreference.readFromSysfs(this);
+        boolean currentState = DT2WSwitchPreference.isGestureEnabled(this);
         boolean newState = !currentState;
         DT2WSwitchPreference.writeToSysfs(this, newState);
         DT2WSwitchPreference.syncSettings(this, newState);

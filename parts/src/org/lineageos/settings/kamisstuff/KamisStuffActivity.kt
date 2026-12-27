@@ -23,6 +23,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.service.quicksettings.TileService
+import android.widget.Toast
 import org.lineageos.settings.ui.BaseHyperActivity
 import androidx.activity.compose.setContent
 import androidx.compose.animation.core.Spring
@@ -72,6 +73,7 @@ import org.lineageos.settings.fps.FPSTileService
 import org.lineageos.settings.hbm.HBMActivity
 import org.lineageos.settings.kcal.KcalSettingsActivity
 import org.lineageos.settings.kernelmanager.KernelManagerActivity
+import org.lineageos.settings.poweroffalarm.PowerOffAlarmUtils
 import org.lineageos.settings.preferences.DT2WSwitchPreference
 import org.lineageos.settings.refreshrate.RefreshActivity
 import org.lineageos.settings.resolution.ResolutionActivity
@@ -154,6 +156,8 @@ private fun KamisStuffScreen(
     var fpsEnabled by remember { mutableStateOf(false) }
     var htsrEnabled by remember { mutableStateOf(false) }
     var dt2wEnabled by remember { mutableStateOf(false) }
+    var powerOffAlarmEnabled by remember { mutableStateOf(false) }
+    var powerOffAlarmAvailable by remember { mutableStateOf(true) }
 
     LaunchedEffect(Unit) {
         availability = withContext(Dispatchers.IO) {
@@ -163,7 +167,7 @@ private fun KamisStuffScreen(
 
     val avail = availability ?: FeatureAvailability.Snapshot()
 
-    LaunchedEffect(resumeTick, avail.highTouchPolling, avail.dt2w, avail.fpsInfo) {
+    LaunchedEffect(resumeTick, avail.highTouchPolling, avail.dt2w, avail.fpsInfo, avail.powerOffAlarm) {
         if (avail.fpsInfo) {
             fpsEnabled = withContext(Dispatchers.IO) {
                 isFpsInfoServiceRunning(context)
@@ -180,6 +184,14 @@ private fun KamisStuffScreen(
                 val enabled = DT2WSwitchPreference.isGestureEnabled(context)
                 DT2WSwitchPreference.writeToSysfs(context, enabled)
                 enabled
+            }
+        }
+        if (avail.powerOffAlarm) {
+            powerOffAlarmEnabled = withContext(Dispatchers.IO) {
+                PowerOffAlarmUtils.isEnabled(context)
+            }
+            powerOffAlarmAvailable = withContext(Dispatchers.IO) {
+                PowerOffAlarmUtils.isAvailable(context)
             }
         }
     }
@@ -232,6 +244,25 @@ private fun KamisStuffScreen(
         dt2wEnabled = enabled
         DT2WSwitchPreference.writeToSysfs(context, enabled)
         DT2WSwitchPreference.syncSettings(context, enabled)
+    }
+    val powerOffAlarmSummary = stringResource(
+        if (powerOffAlarmAvailable) {
+            R.string.power_off_alarm_summary
+        } else {
+            R.string.power_off_alarm_unavailable
+        },
+    )
+    val onTogglePowerOffAlarm: (Boolean) -> Unit = { enabled ->
+        val ok = PowerOffAlarmUtils.setEnabled(context, enabled)
+        if (ok || !enabled) powerOffAlarmEnabled = enabled
+        if (!ok) {
+            val error = if (enabled) {
+                R.string.power_off_alarm_error
+            } else {
+                R.string.power_off_alarm_cancel_error
+            }
+            Toast.makeText(context, error, Toast.LENGTH_LONG).show()
+        }
     }
     val backdrop = rememberHyperBackdropState()
     val density = LocalDensity.current
@@ -455,6 +486,16 @@ private fun KamisStuffScreen(
                                         )
                                     }
                                 }
+                                if (avail.powerOffAlarm) {
+                                    add {
+                                        HyperSwitchPreference(
+                                            title = stringResource(R.string.power_off_alarm_title),
+                                            summary = powerOffAlarmSummary,
+                                            checked = powerOffAlarmEnabled,
+                                            onCheckedChange = onTogglePowerOffAlarm,
+                                        )
+                                    }
+                                }
                                 add {
                                     HyperArrowPreference(
                                         title = stringResource(R.string.useless_mode_title),
@@ -572,6 +613,12 @@ private fun KamisStuffScreen(
                                             summary = subtitle,
                                             checked = dt2wEnabled,
                                             onCheckedChange = onToggleDt2w,
+                                        )
+                                        SearchAction.TogglePowerOffAlarm -> HyperSwitchPreference(
+                                            title = entry.title,
+                                            summary = "${entry.category} · $powerOffAlarmSummary",
+                                            checked = powerOffAlarmEnabled,
+                                            onCheckedChange = onTogglePowerOffAlarm,
                                         )
                                         is SearchAction.OpenActivity -> HyperArrowPreference(
                                             title = entry.title,

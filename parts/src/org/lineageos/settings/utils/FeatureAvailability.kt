@@ -24,6 +24,7 @@ import org.lineageos.settings.display.DcDimmingUtils
 import org.lineageos.settings.display.DisplayFeatureClient
 import org.lineageos.settings.hbm.HBMUtils
 import org.lineageos.settings.kernelmanager.KernelManagerUtils
+import org.lineageos.settings.poweroffalarm.PowerOffAlarmUtils
 import org.lineageos.settings.preferences.DT2WSwitchPreference
 import org.lineageos.settings.touch.TouchFeatureClient
 
@@ -51,6 +52,7 @@ object FeatureAvailability {
         THERMAL,
         CHARGING_CONTROL,
         KERNEL_MANAGER,
+        POWER_OFF_ALARM,
     }
 
     private const val THERMAL_SCONFIG_NODE = "/sys/class/thermal/thermal_message/sconfig"
@@ -70,6 +72,7 @@ object FeatureAvailability {
         val thermal: Boolean = false,
         val chargingControl: Boolean = false,
         val kernelManager: Boolean = false,
+        val powerOffAlarm: Boolean = false,
     )
 
     fun getAvailabilityStatus(context: Context, feature: Feature): AvailabilityStatus {
@@ -94,6 +97,8 @@ object FeatureAvailability {
             Feature.THERMAL -> FileUtils.fileExists(THERMAL_SCONFIG_NODE)
             Feature.CHARGING_CONTROL -> ChargingUtils.getInstance(context).isSupported()
             Feature.KERNEL_MANAGER -> FileUtils.isFileWritable(CPU_GOVERNOR_NODE)
+            Feature.POWER_OFF_ALARM ->
+                PowerOffAlarmUtils.isAvailable(context) || PowerOffAlarmUtils.isEnabled(context)
         }
         return if (supported) {
             AvailabilityStatus.AVAILABLE
@@ -118,5 +123,6 @@ object FeatureAvailability {
         thermal = isAvailable(context, Feature.THERMAL),
         chargingControl = isAvailable(context, Feature.CHARGING_CONTROL),
         kernelManager = isAvailable(context, Feature.KERNEL_MANAGER),
+        powerOffAlarm = isAvailable(context, Feature.POWER_OFF_ALARM),
     )
 }

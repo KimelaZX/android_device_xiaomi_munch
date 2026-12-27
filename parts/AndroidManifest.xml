@@ -27,6 +27,12 @@
     <uses-permission android:name="android.permission.INTERNAL_SYSTEM_WINDOW" />
     <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" />
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.INTERACT_ACROSS_USERS_FULL" />
+    <uses-permission android:name="org.codeaurora.permission.POWER_OFF_ALARM" />
+
+    <queries>
+        <package android:name="com.qualcomm.qti.poweroffalarm" />
+    </queries>
 
     <application
         android:icon="@mipmap/ic_launcher"
@@ -312,6 +318,23 @@
 
         <service
             android:name=".charging.SmartChargingService"
+            android:exported="false" />
+
+        <receiver
+            android:name=".poweroffalarm.PowerOffAlarmReceiver"
+            android:exported="false">
+            <intent-filter>
+                <!-- Also covers cold starts on builds that allow manifest delivery. -->
+                <action android:name="android.app.action.NEXT_ALARM_CLOCK_CHANGED" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
+
+        <service
+            android:name=".poweroffalarm.PowerOffAlarmService"
             android:exported="false" />
 
         <!-- Double Tap To Wake Tile -->

@@ -86,6 +86,13 @@
     <string name="charging_mode_slow">Slow (~10 W)</string>
     <string name="charging_mode_medium">Medium (~18 W)</string>
     <string name="charging_mode_fast">Fast</string>
+    <!-- Power-off alarm -->
+    <string name="power_off_alarm_title">Turn on for alarms</string>
+    <string name="power_off_alarm_summary">If the phone is off, it starts about 2 minutes before your next alarm</string>
+    <string name="power_off_alarm_unavailable">Power-off alarms are unavailable on this device or profile</string>
+    <string name="power_off_alarm_error">Could not turn on power-off alarms</string>
+    <string name="power_off_alarm_cancel_error">The phone may still turn on for the previous alarm</string>
+
     <!-- Kamis Stuff -->
     <string name="settings_entry_summary">Display, audio, thermal, charging and kernel settings for this device</string>
     <string name="kamis_stuff_title">Kamis Stuff</string>

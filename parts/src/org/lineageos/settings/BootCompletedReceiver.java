@@ -40,6 +40,7 @@ import org.lineageos.settings.hbm.HBMUtils;
 import org.lineageos.settings.kcal.KcalController;
 import org.lineageos.settings.kcal.KcalService;
 import org.lineageos.settings.kernelmanager.KernelTuningUtils;
+import org.lineageos.settings.poweroffalarm.PowerOffAlarmUtils;
 import org.lineageos.settings.preferences.DT2WSwitchPreference;
 import org.lineageos.settings.refreshrate.RefreshUtils;
 import org.lineageos.settings.resolution.ResolutionUtils;
@@ -83,6 +84,7 @@ public class BootCompletedReceiver extends BroadcastReceiver {
         if (FeatureAvailability.INSTANCE.isAvailable(context, FeatureAvailability.Feature.THERMAL)) {
             ThermalUtils.startService(context);
         }
+        PowerOffAlarmUtils.restore(context);
         RefreshUtils.startService(context);
         ResolutionUtils.startService(context);
 

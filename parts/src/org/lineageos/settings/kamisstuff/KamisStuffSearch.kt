@@ -33,6 +33,7 @@ sealed class SearchAction {
     data object ToggleFpsInfo : SearchAction()
     data object ToggleHighTouchPolling : SearchAction()
     data object ToggleDt2w : SearchAction()
+    data object TogglePowerOffAlarm : SearchAction()
 }
 
 data class SearchEntry(
@@ -434,6 +435,19 @@ fun buildSearchCatalog(
                 category = systemCat,
                 keywords = listOf("memory", "zram", "io", "scheduler", "read-ahead", "vm", "virtual memory", "tcp", "congestion", "bbr", "swap", "ram"),
                 action = SearchAction.OpenActivity(MemorySettingsActivity::class.java),
+            ),
+        )
+    }
+
+    if (avail.powerOffAlarm) {
+        add(
+            SearchEntry(
+                id = "power_off_alarm",
+                title = context.getString(R.string.power_off_alarm_title),
+                summary = context.getString(R.string.power_off_alarm_summary),
+                category = systemCat,
+                keywords = listOf("alarm", "clock", "power off", "power on", "turn on", "boot", "wake"),
+                action = SearchAction.TogglePowerOffAlarm,
             ),
         )
     }

@@ -211,7 +211,7 @@ PRODUCT_PACKAGES += \
     IPACM_cfg.xml
 
 # Init
-$(call soong_config_set,libinit,vendor_init_lib,//$(LOCAL_PATH):init_xiaomi_kona)
+$(call soong_config_set,libinit,vendor_init_lib,//$(LOCAL_PATH):init_xiaomi_munch)
 
 # Input
 PRODUCT_PACKAGES += \

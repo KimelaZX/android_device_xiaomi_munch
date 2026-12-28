@@ -6,9 +6,24 @@
 
 #pragma once
 
-#include <libvariant.h>
-
+#include <string>
 #include <vector>
+
+struct variant_info {
+    std::string hwc_value;
+    std::string sku_value;
+
+    std::string brand;
+    std::string device;
+    std::string name;
+    std::string marketname;
+    std::string mod_device;
+    std::string model;
+    std::string build_fingerprint;
+    std::string hwsku;
+
+    bool nfc;
+};
 
 void search_variant(const std::vector<variant_info>& variants);
 

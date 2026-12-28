@@ -4,9 +4,6 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 
-# A/B
-TARGET_IS_VAB := true
-
 # Inherit from the common configuration
 $(call inherit-product, device/xiaomi/munch/kona.mk)
 

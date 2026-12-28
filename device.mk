@@ -7,8 +7,8 @@
 # A/B
 TARGET_IS_VAB := true
 
-# Inherit from sm8250-common
-$(call inherit-product, device/xiaomi/sm8250-common/kona.mk)
+# Inherit from the common configuration
+$(call inherit-product, device/xiaomi/munch/kona.mk)
 
 # AAPT
 PRODUCT_AAPT_CONFIG := normal

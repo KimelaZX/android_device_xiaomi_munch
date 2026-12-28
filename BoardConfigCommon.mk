@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 
-COMMON_PATH := device/xiaomi/sm8250-common
+COMMON_PATH := device/xiaomi/munch
 
 # Ignore overriding commands errors
 BUILD_BROKEN_DUP_RULES := true
@@ -266,6 +266,3 @@ WPA_SUPPLICANT_VERSION := VER_0_8_X
 CONFIG_ACS := true
 CONFIG_IEEE80211AC := true
 WIFI_FEATURE_HOSTAPD_11AX := true
-
-# Inherit the proprietary files
-include vendor/xiaomi/sm8250-common/BoardConfigVendor.mk

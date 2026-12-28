@@ -19,6 +19,7 @@ static const variant_info munch_in_info = {
     .mod_device = "munch_in_global",
     .model = "22021211RI",
     .build_fingerprint = "POCO/munch_in/munch:13/RKQ1.211001.001/V816.0.12.0.ULMMIXM:user/release-keys",
+    .hwsku = "munch",
 
     .nfc = true,
 };
@@ -33,6 +34,7 @@ static const variant_info munch_global_info = {
     .mod_device = "munch_global",
     .model = "22021211RG",
     .build_fingerprint = "POCO/munch_global/munch:13/RKQ1.211001.001/V816.0.12.0.ULMMIXM:user/release-keys",
+    .hwsku = "munch",
 
     .nfc = true,
 };
@@ -47,6 +49,7 @@ static const variant_info munch_info = {
     .mod_device = "munch_global",
     .model = "22021211RC",
     .build_fingerprint = "Redmi/munch/munch:13/RKQ1.211001.001/V816.0.12.0.ULMMIXM:user/release-keys",
+    .hwsku = "munch",
 
     .nfc = true,
 };

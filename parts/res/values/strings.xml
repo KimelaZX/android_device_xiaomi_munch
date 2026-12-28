@@ -432,7 +432,7 @@
     <string name="about_title">About</string>
     <string name="about_app_title" translatable="false">XiaomiParts</string>
     <string name="about_maintainer_title">Maintainer</string>
-    <string name="about_author_title">Original app</string>
+    <string name="about_author_title">Original maintainer</string>
     <string name="about_credits_category">Thanks to</string>
     <string name="about_source_category">Source Code</string>
     <string name="about_source_original">Original app for stone</string>

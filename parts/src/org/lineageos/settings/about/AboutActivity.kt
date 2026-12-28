@@ -851,8 +851,8 @@ private fun AboutScreen(onBack: () -> Unit) {
                                 Column(modifier = Modifier.fillMaxWidth()) {
                                     AboutGlassCard {
                                         AboutProfileRow(
-                                            name = "KimelaZX",
-                                            username = "KimelaZX",
+                                            name = "KimelaZPrjkt",
+                                            username = "KimelaZPrjkt",
                                             subtitle = stringResource(R.string.about_maintainer_title),
                                             onClick = { openGitHubProfile(context, "KimelaZX") },
                                         )
@@ -893,7 +893,7 @@ private fun AboutScreen(onBack: () -> Unit) {
                                             onClick = {
                                                 openUrl(
                                                     context,
-                                                    "https://github.com/KimelaZX/android_device_xiaomi_munch_unified/tree/lineage-24.0-mivendor/parts",
+                                                    "https://github.com/KimelaZX/android_device_xiaomi_munch/tree/lineage-24.0/parts",
                                                 )
                                             },
                                         )
@@ -911,7 +911,7 @@ private fun AboutScreen(onBack: () -> Unit) {
                                             onClick = {
                                                 openUrl(
                                                     context,
-                                                    "https://github.com/KimelaZX/android_device_xiaomi_munch_unified/tree/lineage-24.0-mivendor",
+                                                    "https://github.com/KimelaZX/android_device_xiaomi_munch",
                                                 )
                                             },
                                         )
@@ -920,7 +920,7 @@ private fun AboutScreen(onBack: () -> Unit) {
                                             onClick = {
                                                 openUrl(
                                                     context,
-                                                    "https://github.com/KimelaZX/android_vendor_xiaomi_munch_unified/tree/lineage-24.0-mivendor",
+                                                    "https://github.com/KimelaZX/android_vendor_xiaomi_munch",
                                                 )
                                             },
                                         )

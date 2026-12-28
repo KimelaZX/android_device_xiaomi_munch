@@ -1,0 +1,118 @@
+/*
+ * Copyright (C) 2025 The LineageOS Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package org.lineageos.settings.charge;
+
+import android.app.AlertDialog;
+import android.os.Bundle;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.Switch;
+import android.widget.TextView;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.fragment.app.Fragment;
+
+import org.lineageos.settings.R;
+
+public class ChargeSettingsFragment extends Fragment {
+
+    private ChargeUtils mChargeUtils;
+    private Switch mBypassSwitch;
+    private TextView mSummary;
+    private boolean mUpdatingSwitch;
+
+    @Override
+    public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container,
+            Bundle savedInstanceState) {
+        return inflater.inflate(R.layout.charge_settings_layout, container, false);
+    }
+
+    @Override
+    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+        super.onViewCreated(view, savedInstanceState);
+
+        mChargeUtils = new ChargeUtils(requireContext());
+        mBypassSwitch = view.findViewById(R.id.charge_bypass_switch);
+        mSummary = view.findViewById(R.id.charge_bypass_summary);
+
+        boolean supported = mChargeUtils.isBypassChargeSupported();
+        mBypassSwitch.setEnabled(supported);
+        mSummary.setText(supported
+                ? R.string.charge_bypass_summary
+                : R.string.charge_bypass_unavailable);
+        setSwitchChecked(supported && mChargeUtils.isBypassChargeEnabled());
+
+        mBypassSwitch.setOnCheckedChangeListener((buttonView, enabled) -> {
+            if (mUpdatingSwitch) {
+                return;
+            }
+            if (enabled) {
+                requestEnable();
+            } else {
+                mChargeUtils.enableBypassCharge(false);
+                updateTile();
+            }
+        });
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        if (mBypassSwitch != null && mChargeUtils.isBypassChargeSupported()) {
+            setSwitchChecked(mChargeUtils.isBypassChargeEnabled());
+        }
+    }
+
+    private void requestEnable() {
+        ChargeUtils.SafetyCheckResult safetyCheck = mChargeUtils.performSafetyChecks();
+        if (!safetyCheck.isSafe()) {
+            setSwitchChecked(false);
+            new AlertDialog.Builder(requireContext())
+                    .setTitle(R.string.charge_bypass_title)
+                    .setMessage(getString(R.string.charge_bypass_safety_failed,
+                            safetyCheck.getReason()))
+                    .setPositiveButton(android.R.string.ok, null)
+                    .show();
+            return;
+        }
+
+        new AlertDialog.Builder(requireContext())
+                .setTitle(R.string.charge_bypass_title)
+                .setMessage(R.string.charge_bypass_warning)
+                .setPositiveButton(android.R.string.ok, (dialog, which) -> {
+                    mChargeUtils.enableBypassCharge(true);
+                    setSwitchChecked(mChargeUtils.isBypassChargeEnabled());
+                    updateTile();
+                })
+                .setNegativeButton(android.R.string.cancel,
+                        (dialog, which) -> setSwitchChecked(false))
+                .setOnCancelListener(dialog -> setSwitchChecked(false))
+                .show();
+    }
+
+    private void setSwitchChecked(boolean checked) {
+        mUpdatingSwitch = true;
+        mBypassSwitch.setChecked(checked);
+        mUpdatingSwitch = false;
+    }
+
+    private void updateTile() {
+        BypassChargeTileService.updateTile(requireContext());
+    }
+}

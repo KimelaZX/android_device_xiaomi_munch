@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     Copyright (C) 2020-2022 The LineageOS Project
+
+     Licensed under the Apache License, Version 2.0 (the "License");
+     you may not use this file except in compliance with the License.
+     You may obtain a copy of the License at
+
+          http://www.apache.org/licenses/LICENSE-2.0
+
+     Unless required by applicable law or agreed to in writing, software
+     distributed under the License is distributed on an "AS IS" BASIS,
+     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+     See the License for the specific language governing permissions and
+     limitations under the License.
+-->
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+
+
+    <!-- Xiaomi Settings -->
+    <string name="app_title">Xiaomi Settings</string>
+    <string name="tile_add">Add tile</string>
+    <string name="tile_added">Tile added</string>
+    <string name="tile_not_added">Tile not added</string>
+    <string name="tile_already_added">Tile already added</string>
+    <string name="tile_on">On</string>
+    <string name="tile_off">Off</string>
+
+
+    <!-- HBM settings -->
+    <string name="hbm_fragment_title">High brightness mode</string>
+    <string name="hbm_fragment_summary">Settings for HBM</string>
+    <string name="hbm_mode_title">HBM</string>
+    <string name="hbm_mode_summary">Enable peak luminance</string>
+    <string name="auto_hbm_title">Automatic HBM</string>
+    <string name="auto_hbm_summary">Enable peak luminance based on sunlight</string>
+    <string name="auto_hbm_threshold_title">Sunlight threshold</string>
+    <string name="auto_hbm_threshold_summary">Ambient light threshold (lux)</string>
+    <string name="hbm_disable_time_title">Disable delay</string>
+    <string name="hbm_disable_time_summary">Delay before HBM turns off (seconds)</string>
+    <string name="hbm_mode_warning">Long time usage of High brightness mode may damage your display</string>
+
+    <!-- Thermal Profiles -->
+    <string name="thermal_title">Thermal Profiles</string>
+    <string name="thermal_summary">Adjust per-app thermal profiles for optimum performance</string>
+    <string name="thermal_enable_title">Use thermal profiles</string>
+    <string name="thermal_enable_summary">Per-app thermal profile configuration</string>
+    <string name="thermal_disabled_summary">All apps use the default profile. Saved profiles resume when enabled.</string>
+    <string name="thermal_profile_dialog_title">Thermal profile for %1$s</string>
+    <string name="thermal_default">Default</string>
+    <string name="thermal_benchmark">Benchmark</string>
+    <string name="thermal_browser">Browser</string>
+    <string name="thermal_camera">Camera</string>
+    <string name="thermal_dialer">Dialer</string>
+    <string name="thermal_gaming">Gaming</string>
+    <string name="thermal_streaming">Streaming</string>
+
+    <!-- Power-off alarm -->
+    <string name="power_off_alarm_title">Turn on for alarms</string>
+    <string name="power_off_alarm_summary">If the phone is off, it starts about 2 minutes before your next alarm</string>
+    <string name="power_off_alarm_unavailable">Power-off alarms are unavailable on this device or profile</string>
+    <string name="power_off_alarm_error">Could not turn on power-off alarms</string>
+    <string name="power_off_alarm_cancel_error">The phone may still turn on for the previous alarm</string>
+
+    <!-- Refresh Rate Settings -->
+    <string name="refresh_rate_tile_title">Refresh Rate</string>
+
+    <!-- Touch Control Settings -->
+    <string name="touch_control_title">Touch Control</string>
+    <string name="touch_game_mode_title">Enable</string>
+    <string name="touch_response_title">Responsivity</string>
+    <string name="touch_response_summary">Controls touch response</string>
+    <string name="touch_sensitivity_title">Sensitivity</string>
+    <string name="touch_sensitivity_summary">Controls touch sensitivity for repeated taps</string>
+    <string name="touch_resistant_title">Resistant area</string>
+    <string name="touch_resistant_summary">Reduce touch sensitivity near the edges to avoid triggering touch controls</string>
+
+    <!-- Per-app refresh rate -->
+    <string name="refresh_title">Per-app refresh rate</string>
+    <string name="refresh_summary">Set the maximum refresh rate for a specific application</string>
+    <string name="refresh_rate_dialog_title">Refresh rate for %1$s</string>
+    <string name="refresh_default">Default</string>
+    <string name="refresh_standard">60Hz</string>    
+    <string name="refresh_extreme">120Hz</string>    
+
+    <!-- Clear Speaker -->
+    <string name="clear_speaker_title">Clear speaker</string>
+    <string name="clear_speaker_summary">Play a 30-second audio to clear the speaker</string>
+    <string name="clear_speaker_description">Run this feature once or twice if you find that your speaker is lightly blocked by dust. Set media volume to maximum.\n\nIf the speaker is blocked heavily, run this feature 2–5 times while shaking your device with the speaker facing downwards.\n\nWARNING: Ensure that any headphones are unplugged.</string>
+    <string name="clear_speaker_start">Start speaker cleaning</string>
+    <string name="clear_speaker_stop">Stop speaker cleaning</string>
+    <!-- High Touch Polling -->
+    <string name="htsr_title">Touch Responsiveness</string>
+    <string name="htsr_enable_title">Increase Touch Responsiveness</string>
+    <string name="htsr_enable_summary">Increases touch polling rate to decrease latency</string>    
+    <string name="htsr_enable_summary_not_supported">Increase Touch Responsiveness is currently not supported by the kernel</string>
+
+    <!-- Saturation -->
+    <string name="saturation_title">Display Saturation</string>
+    <string name="saturation_summary">Control the saturation level of the display</string>
+    <string name="saturation_footer_summary">Changing the color mode in display settings will override the saturation level, requiring it to be reapplied.</string>
+
+    <!-- Custom seekbar -->
+    <string name="custom_seekbar_value">Value: <xliff:g id="v">%s</xliff:g></string>
+    <string name="custom_seekbar_default_value">by default</string>
+    <string name="custom_seekbar_default_value_to_set">Default value: <xliff:g id="v">%s</xliff:g>\nLong tap to set</string>
+    <string name="custom_seekbar_default_value_is_set">Default value is set</string>
+
+    <!-- Image preview -->
+    <string name="image_preview_content_description">Preview</string>
+    <string name="image_preview_next_page_content_description">Next</string>
+    <string name="image_preview_previous_page_content_description">Previous</string>
+
+    <!-- DC dimming settings -->
+    <string name="dc_dimming_enable_title">DC Dimming</string>
+    <string name="dc_dimming_enable_summary">Reduces eye strain in low light conditions</string>
+    <string name="dc_dimming_enable_summary_not_supported">DC Dimming is currently not supported by the kernel</string>
+
+    <!-- Charge bypass strings -->
+    <string name="charge_bypass_title">Bypass charging</string>
+    <string name="charge_bypass_summary">Enable direct charging, bypassing battery</string>
+    <string name="charge_bypass_warning">Warning: Bypass charging may cause increased device temperature or battery damage. Use with caution.</string>
+    <string name="charge_bypass_unavailable">Bypass charging is not supported on this device</string>
+    <string name="charge_bypass_safety_failed">Cannot enable bypass charging: %s</string>
+
+    <!-- Shared app-list controls -->
+    <string name="apps_title">Apps</string>
+    <string name="search_apps_hint">Search apps</string>
+    <string name="clear_search">Clear search</string>
+
+    <!-- AI Master Picture Engine -->
+    <string name="screen_enhance_engine_title">AI Master Picture Engine</string>
+    <string name="screen_enhance_engine_summary">Video quality enhancement and motion compensation</string>
+    <string name="screen_enhance_engine_features_category">Engine Features</string>
+    <string name="screen_enhance_engine_omx_hint">Notice: This feature relies on the hardware VPP engine and only takes effect when the video player uses the OMX decoder.</string>
+    <string name="screen_enhance_engine_s2h_title">Video picture quality enhancement</string>
+    <string name="screen_enhance_engine_s2h_summary">SDR to HDR smart video picture quality enhancement, making pictures more vivid.</string>
+    <string name="screen_enhance_engine_memc_title">Dynamic picture compensation</string>
+    <string name="screen_enhance_engine_memc_summary">Real-time motion estimation motion compensation (MEMC) for low frame rate videos to make video playback smoother.\nTurning on this feature will consume slightly more power.</string>
+    <string name="vpp_apps_category_title">Application Settings</string>
+    <string name="vpp_select_apps_title">Manage Video Apps</string>
+    <string name="vpp_select_apps_summary_none">No apps selected</string>
+    <string name="vpp_select_apps_summary_count">%d apps selected</string>
+    <string name="vpp_select_apps_dialog_title">Select Video Apps</string>
+    <!-- KCAL color calibration -->
+    <string name="kcal_title">Color Calibration</string>
+    <string name="kcal_summary">Adjust display RGB, saturation, value, contrast, and hue</string>
+    <string name="kcal_enable">RGB adjustments</string>
+    <string name="kcal_active">Your KCAL profile is active.</string>
+    <string name="kcal_inactive">Turn on KCAL to apply your saved colors.</string>
+    <string name="kcal_unavailable">KCAL is unavailable. This kernel must provide writable color calibration controls.</string>
+    <string name="kcal_error">Could not apply the change. Your saved profile was kept.</string>
+    <string name="kcal_red">R</string>
+    <string name="kcal_green">G</string>
+    <string name="kcal_blue">B</string>
+    <string name="kcal_saturation">Saturation</string>
+    <string name="kcal_value">Value</string>
+    <string name="kcal_contrast">Contrast</string>
+    <string name="kcal_hue">Hue</string>
+    <string name="kcal_reset">Reset to defaults</string>
+</resources>

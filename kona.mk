@@ -291,7 +291,6 @@ PRODUCT_PACKAGES += \
     DeviceAsWebcamResXiaomi \
     LineageSDKOverlayCommon \
     SettingsProviderOverlayCommon \
-    SystemUIOverlayCommon \
     TelephonyOverlayCommon \
     WifiResourcesOverlayCommon
 

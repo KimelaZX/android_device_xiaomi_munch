@@ -24,9 +24,6 @@ TARGET_INCLUDES_MIUI_CAMERA := true
 # OTA assert
 TARGET_OTA_ASSERT_DEVICE := munch,munch_global,munch_in
 
-# Properties
-TARGET_VENDOR_PROP += $(DEVICE_PATH)/vendor.prop
-
 # Inherit from the proprietary version
 include vendor/xiaomi/munch/BoardConfigVendor.mk
 

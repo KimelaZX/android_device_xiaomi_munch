@@ -290,8 +290,6 @@ PRODUCT_PACKAGES += \
     CarrierConfigOverlayCommon \
     DeviceAsWebcamResXiaomi \
     LineageSDKOverlayCommon \
-    LineageSettingsOverlayCommon \
-    SettingsOverlayCommon \
     SettingsProviderOverlayCommon \
     SystemUIOverlayCommon \
     TelephonyOverlayCommon \

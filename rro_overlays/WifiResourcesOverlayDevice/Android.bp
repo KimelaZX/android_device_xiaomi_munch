@@ -4,6 +4,6 @@
 //
 
 runtime_resource_overlay {
-    name: "SettingsProviderOverlayCommon",
+    name: "WifiResourcesOverlayDevice",
     vendor: true,
 }

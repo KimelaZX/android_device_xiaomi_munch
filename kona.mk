@@ -287,12 +287,12 @@ PRODUCT_PACKAGES += \
 
 # Overlays
 PRODUCT_PACKAGES += \
-    CarrierConfigOverlayCommon \
+    CarrierConfigOverlayDevice \
     DeviceAsWebcamResXiaomi \
-    LineageSDKOverlayCommon \
-    SettingsProviderOverlayCommon \
-    TelephonyOverlayCommon \
-    WifiResourcesOverlayCommon
+    LineageSDKOverlayDevice \
+    SettingsProviderOverlayDevice \
+    TelephonyOverlayDevice \
+    WifiResourcesOverlayDevice
 
 PRODUCT_ENFORCE_RRO_TARGETS := *
 

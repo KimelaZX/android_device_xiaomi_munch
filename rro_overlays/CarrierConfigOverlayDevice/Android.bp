@@ -4,6 +4,7 @@
 //
 
 runtime_resource_overlay {
-    name: "WifiResourcesOverlayCommon",
+    name: "CarrierConfigOverlayDevice",
     vendor: true,
+    aaptflags: ["--keep-raw-values"],
 }

@@ -736,9 +736,23 @@ vendor/lib64/libgpudataproducer.so
 vendor/lib64/libgsl.so
 vendor/lib64/libllvm-glnext.so
 vendor/lib64/libllvm-qcom.so
+vendor/lib64/egl/eglSubDriverAndroid_202604.so|9020d22052ac00ed73a357e22c005c7cd1b53c67
+vendor/lib64/egl/libEGL_adreno_202604.so|127ac2f5fa097214973d630f013df4e263a13107
+vendor/lib64/egl/libGLESv1_CM_adreno_202604.so|b895c9af8f277c2a7e38a5c52700c25be076aee3
+vendor/lib64/egl/libGLESv2_adreno_202604.so|21101e7def66fc12812b8ad2078c3c65f2c9d2b0
+vendor/lib64/egl/libVkLayer_ADRENO_qprofiler.so|512faa4c3abe86fc180dbe608db33426c04b5ac9
+vendor/lib64/egl/libq3dtools_adreno_202604.so|1e6eb0b40d88a5d5669a15c5f79305d09c6b3a81
+vendor/lib64/egl/libq3dtools_esx_202604.so|e58c7f920ad782a8b3ca72d9586e8ec1f6b6c59d
+vendor/lib64/libadreno_app_profiles_202604.so;DISABLE_CHECKELF|5d94e009cb58a07a4543ac5439467fba0f3d4d85
+vendor/lib64/libadreno_utils_202604.so|fc417be337dbb7fc6e6b790138f730d125a9849c
+vendor/lib64/libdrm_202604.so|b28b9b50d3a0653b6ff292cd24f55105c804efe3
+vendor/lib64/libgpudataproducer_202604.so|2af0fa6bc4ae140dba223ed1302f6611579bb98b
+vendor/lib64/libgsl_202604.so|d018efc44bb1fe8b34d9c6db93f5d64175094dd0
+vendor/lib64/libllvm-glnext_202604.so|0e8b20339dbc714e7e3a15f85b9582b3f1cfdc40
+vendor/lib64/libllvm-qgl.so|bd8f56fa4dd64324af416f0db95c8a945414656c
 
 # Graphics (Vulkan)
-vendor/lib64/hw/vulkan.adreno.so
+vendor/lib64/hw/vulkan.adreno.so|dc3514ae205e450c90f29f361918c0202d6023ce
 
 # HotwordEnrollment
 product/priv-app/HotwordEnrollmentOKGoogleHEXAGON_WIDEBAND/HotwordEnrollmentOKGoogleHEXAGON_WIDEBAND.apk

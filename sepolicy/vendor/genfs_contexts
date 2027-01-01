@@ -196,7 +196,6 @@ genfscon proc /sys/vm/overcommit_kbytes           u:object_r:vendor_proc_vm:s0
 genfscon proc /sys/vm/overcommit_ratio            u:object_r:vendor_proc_vm:s0
 genfscon proc /sys/vm/page_lock_unfairness        u:object_r:vendor_proc_vm:s0
 genfscon proc /sys/vm/panic_on_oom                u:object_r:vendor_proc_vm:s0
-genfscon proc /sys/vm/percpu_pagelist_fraction    u:object_r:vendor_proc_vm:s0
 genfscon proc /sys/vm/reap_mem_on_sigkill         u:object_r:vendor_proc_vm:s0
 genfscon proc /sys/vm/stat_interval               u:object_r:vendor_proc_vm:s0
 genfscon proc /sys/vm/swappiness                  u:object_r:vendor_proc_vm:s0
